@@ -114,3 +114,22 @@ export const BRAND = {
   logo: require('../../assets/identite/logo.webp') as Src,
   avatar: require('../../assets/identite/avatar.webp') as Src,
 };
+
+/**
+ * Monstres de chaque chapitre (prologue → finale). Une seule espèce par panthéon pour l'instant ;
+ * ajouter des images ici suffit pour varier les vagues et les gardiens d'étape.
+ */
+export const MOBS: Src[][] = [
+  [ENEMY.gr], [ENEMY.gr], [ENEMY.eg], [ENEMY.no], [ENEMY.ch], [ENEMY.jp], [ENEMY.ce],
+  [ENEMY.gr, ENEMY.eg, ENEMY.no, ENEMY.ch, ENEMY.jp, ENEMY.ce],
+];
+
+/** Arène d'un chapitre. */
+export const arenaOf = (chapter: number) => (chapter === 7 ? ARENA.void : ARENA[(['gr', 'gr', 'eg', 'no', 'ch', 'jp', 'ce'] as const)[chapter]]);
+
+/** Monstre d'un niveau (et de sa vague) ; le boss du chapitre au dernier niveau. */
+export function foeOf(level: { chapter: number; index: number; boss: boolean }, wave = 0): Src {
+  if (level.boss) return BOSS[level.chapter];
+  const list = MOBS[level.chapter];
+  return list[(level.index + wave) % list.length];
+}

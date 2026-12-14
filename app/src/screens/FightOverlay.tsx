@@ -9,7 +9,7 @@ import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { combos, fmt, FightResult, resolveFight, squadPower, team } from '../game/logic';
 import { Glow, PopIn, Pulse } from '../ui/anim';
-import { ARENA, BOSS, ENEMY } from '../ui/assets';
+import { arenaOf, foeOf } from '../ui/assets';
 import { Battle, BattleControl, HeroGauge } from '../ui/Battle';
 import { ROLE_COLOR } from '../ui/battleFx';
 import { HeroArt } from '../ui/HeroArt';
@@ -36,9 +36,10 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
   const [arena, setArena] = useState({ w: 0, h: 0 });
   const control = useRef<BattleControl | null>(null);
 
-  const bg = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
-  const foe = chapter.pantheon === 'all' ? Object.values(ENEMY)[level % 6] : ENEMY[chapter.pantheon];
-  const waves = 2;
+  const bg = arenaOf(L.chapter);
+  const foe = foeOf(L);
+  // Les gardiens d'étape (tous les 10 niveaux) se combattent comme un boss, avec le monstre du chapitre.
+  const waves = 2 + Math.floor(L.index / 20);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -62,9 +63,9 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
       {/* En-tête : étape, vague, chrono, vitesse. */}
       <View style={[styles.top, { paddingTop: topInset + 6 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>{L.boss ? L.name : `${chapter.label} · étape ${L.name}`}</Text>
+          <Text style={styles.title} numberOfLines={1}>{L.boss ? L.name : `${chapter.label} · ${L.elite ? 'gardien ' : 'étape '}${L.name}`}</Text>
           <Text style={styles.sub} numberOfLines={1}>
-            {L.boss ? 'Boss' : `Vague ${wave}/${waves}`} · ⚔ {fmt(power)} / {fmt(L.need)}
+            {L.boss ? 'Boss' : L.elite ? 'Gardien' : `Vague ${wave}/${waves}`} · ⚔ {fmt(power)} / {fmt(L.need)}
             {active.length ? ` · ${active.length} combo${active.length > 1 ? 's' : ''}` : ''}
           </Text>
         </View>
@@ -92,7 +93,7 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
             mode="story"
             team={squad}
             foe={foe}
-            boss={L.boss ? BOSS[L.chapter] : undefined}
+            boss={L.boss || L.elite ? foe : undefined}
             waves={waves}
             ratio={power / L.need}
             width={arena.w}

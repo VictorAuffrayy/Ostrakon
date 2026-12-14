@@ -61,7 +61,9 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
     setTimeout(() => setBurst(null), 2200);
   };
 
-  const ladder = Array.from({ length: MAX_RANK[hero.rarity] - BASE_RANK[hero.rarity] + 1 }, (_, k) => BASE_RANK[hero.rarity] + k);
+  // Échelle complète, identique pour tous ; les rangs sous le point de départ natif sont déjà acquis.
+  const ladder = Array.from({ length: MAX_RANK[hero.rarity] + 1 }, (_, k) => k);
+  const base = BASE_RANK[hero.rarity];
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -125,19 +127,21 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
                 {ladder.map((k) => {
                   const fr = rankFrame(k);
                   const done = k <= rank;
+                  const native = k < base;
                   return (
                     <View key={k} style={styles.step}>
                       <LinearGradient
                         colors={fr.outer as unknown as [string, string]}
-                        style={[styles.stepGem, { borderColor: fr.border, opacity: done ? 1 : 0.35 }, k === rank && styles.stepOn]}
+                        style={[styles.stepGem, { borderColor: fr.border, opacity: native ? 0.55 : done ? 1 : 0.35 }, k === rank && styles.stepOn]}
                       >
                         {RANKS[k].plus ? <Text style={styles.stepPlus}>+</Text> : null}
                       </LinearGradient>
-                      {!rankUnlocked(state, k) ? <Text style={styles.stepLock}>🔒</Text> : null}
+                      {!rankUnlocked(state, k) && k > rank ? <Text style={styles.stepLock}>🔒</Text> : null}
                     </View>
                   );
                 })}
               </View>
+              <Text style={styles.hint}>Départ d'un héros ★{hero.rarity} : {RANKS[base].name} · rang max pour tous : {RANKS[MAX_RANK[hero.rarity]].name}</Text>
               {next ? (
                 <>
                   <View style={styles.ascRow}>
@@ -173,7 +177,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
                   {!check.ok && check.missing ? <Text style={styles.missing}>{check.missing} Les exemplaires viennent des invocations en double ; chaque rang en demande un de plus.</Text> : null}
                 </>
               ) : (
-                <Text style={styles.maxed}>Rang maximal atteint pour un héros ★{hero.rarity}.</Text>
+                <Text style={styles.maxed}>Rang Divin atteint : le sommet pour tous les héros.</Text>
               )}
             </View>
           ) : null}
@@ -249,9 +253,9 @@ const styles = StyleSheet.create({
   starsCap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginTop: -22, backgroundColor: '#3a1018', paddingHorizontal: 16, paddingVertical: 4, borderRadius: 6, borderWidth: 2, borderColor: '#bfb3a0' },
   asc: { marginHorizontal: 12, marginTop: 12, padding: 10, borderRadius: 8, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#bfa36a', gap: 8 },
   ascTitle: { fontFamily: F.title, fontSize: 20, color: '#9a2a1a', textAlign: 'center' },
-  ladder: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  ladder: { flexDirection: 'row', justifyContent: 'center', gap: 5 },
   step: { alignItems: 'center' },
-  stepGem: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
+  stepGem: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
   stepOn: { borderColor: '#3a2410', borderWidth: 3 },
   stepPlus: { fontFamily: F.uiBold, fontSize: 13, color: '#fff', transform: [{ rotate: '-45deg' }], textShadowColor: '#000', textShadowRadius: 3 },
   ascRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

@@ -93,13 +93,13 @@ export const PACK_BONUS = [0, 30, 110, 260, 600, 1600];
 export const MOON_PRICE = 4.99;
 export const PASS_PRICE = 9.99;
 
-// --- Pass Odyssée : 30 paliers, un palier tous les 2 combats d'histoire gagnés ---
+// --- Pass Odyssée : 30 paliers, un palier tous les 5 combats d'histoire gagnés ---
 export type PassReward =
   | { kind: 'gems' | 'gold' | 'shards'; amount: number }
   | { kind: 'hero'; id: string; amount: number }; // exemplaires d'un héros (pour l'ascension)
 
 export const PASS_TIERS = 30;
-export const PASS_STEP = 2;
+export const PASS_STEP = 5;
 
 /** Récompense de la piste gratuite au palier t (0 à 29). */
 export function passFree(t: number): PassReward {
@@ -119,8 +119,8 @@ export function passHeroic(t: number): PassReward {
 // --- Rangs d'ascension ---
 // Un héros monte de rang en sacrifiant des exemplaires de lui-même (doublons d'invocation),
 // de l'or et des éclats d'étoile. Chaque rang a sa couleur de cadre et ses étoiles.
-// ★3 commence Commun (bleu), ★4 Rare (violet), ★5 Légendaire (argent).
-// Plafonds : ★3 → Élite+, ★4 → Légendaire+, ★5 → Divin.
+// Même échelle pour tous les héros, de Commun à Divin : seul le point de départ dépend des étoiles natives.
+// ★3 commence Commun (bleu), ★4 Rare (violet), ★5 Légendaire (argent). Tous peuvent atteindre Divin.
 export type Rank = {
   name: string;
   color: string; // couleur principale (étoiles, textes)
@@ -143,7 +143,7 @@ export const RANKS: Rank[] = [
 ];
 
 export const BASE_RANK: Record<Rarity, number> = { 3: 0, 4: 1, 5: 4 };
-export const MAX_RANK: Record<Rarity, number> = { 3: 3, 4: 5, 5: 8 };
+export const MAX_RANK: Record<Rarity, number> = { 3: 8, 4: 8, 5: 8 };
 
 /**
  * Exemplaires demandés pour la n-ième ascension d'un héros (n = 0 pour la première) :
@@ -153,9 +153,9 @@ export const copiesFor = (n: number, last: boolean) => 2 + n + (last ? 2 : 0);
 
 /**
  * Chaque rang se débloque en avançant dans l'histoire : index du niveau à avoir gagné
- * (progress ≥ valeur). Le Prologue fait 5 niveaux, puis 10 par chapitre.
+ * (progress ≥ valeur). Chaque chapitre fait 50 niveaux (Prologue 0-49, Chapitre 1 50-99…).
  */
-export const RANK_UNLOCK: number[] = [0, 0, 5, 15, 20, 25, 35, 45, 55];
+export const RANK_UNLOCK: number[] = [0, 0, 25, 100, 125, 150, 200, 250, 300];
 
 /** Plafond de niveau d'un héros selon son rang. */
 export const LEVEL_CAP: number[] = [20, 40, 60, 80, 100, 120, 140, 160, 200];
@@ -170,7 +170,7 @@ export function levelCost(lvl: number) {
 }
 
 /** Le Cercle de Concorde (partage de niveau) s'ouvre à la fin du Chapitre 1. */
-export const CONCORD_UNLOCK = 15;
+export const CONCORD_UNLOCK = 100;
 export const CONCORD_SIZE = 5;
 
 export type Chapter = {
@@ -184,35 +184,46 @@ export type Chapter = {
 };
 
 export const CHAPTERS: Chapter[] = [
-  { label: 'Prologue', title: 'La Déchirure', pantheon: 'gr', boss: 'Une ombre du Voile', bossPower: 1000, levels: 5,
+  { label: 'Prologue', title: 'La Déchirure', pantheon: 'gr', boss: 'Une ombre du Voile', bossPower: 1000, levels: 50,
     synopsis: "À Delphes, l'Oracle s'éveille au moment où le Voile se déchire. Zeus accuse Odin." },
-  { label: 'Chapitre 1', title: "L'Olympe en flammes", pantheon: 'gr', boss: 'Typhon', bossPower: 3000, levels: 10,
+  { label: 'Chapitre 1', title: "L'Olympe en flammes", pantheon: 'gr', boss: 'Typhon', bossPower: 3000, levels: 50,
     synopsis: "Typhon profite du chaos pour attaquer l'Olympe. Apprenez à partager vos points d'action." },
-  { label: 'Chapitre 2', title: 'Le Fleuve des morts', pantheon: 'eg', boss: 'Apophis', bossPower: 7000, levels: 10,
+  { label: 'Chapitre 2', title: 'Le Fleuve des morts', pantheon: 'eg', boss: 'Apophis', bossPower: 7000, levels: 50,
     synopsis: 'Apophis a avalé la barque de Râ : le soleil ne se lève plus. Ses malédictions exigent un Soigneur.' },
-  { label: 'Chapitre 3', title: "L'Hiver sans fin", pantheon: 'no', boss: 'Fenrir', bossPower: 13000, levels: 10,
+  { label: 'Chapitre 3', title: "L'Hiver sans fin", pantheon: 'no', boss: 'Fenrir', bossPower: 13000, levels: 50,
     synopsis: 'Le Fimbulvetr gèle Midgard. Odin croit à une attaque grecque. La vitesse décide de tout.' },
-  { label: 'Chapitre 4', title: 'La Révolte du ciel', pantheon: 'ch', boss: 'Niu Mowang', bossPower: 21000, levels: 10,
+  { label: 'Chapitre 4', title: 'La Révolte du ciel', pantheon: 'ch', boss: 'Niu Mowang', bossPower: 21000, levels: 50,
     synopsis: "Le Roi Démon Taureau s'empare du Palais de Jade. Ses vagues d'ennemis réclament un Fléau." },
-  { label: 'Chapitre 5', title: 'La Nuit de Takamagahara', pantheon: 'jp', boss: 'Yamata no Orochi', bossPower: 32000, levels: 10,
+  { label: 'Chapitre 5', title: 'La Nuit de Takamagahara', pantheon: 'jp', boss: 'Yamata no Orochi', bossPower: 32000, levels: 50,
     synopsis: "Amaterasu s'est enfermée dans sa grotte. Dans le noir, l'Oracle découvre le vrai coupable : le Néant." },
-  { label: 'Chapitre 6', title: 'Le Royaume sous la colline', pantheon: 'ce', boss: 'Balor', bossPower: 46000, levels: 10,
+  { label: 'Chapitre 6', title: 'Le Royaume sous la colline', pantheon: 'ce', boss: 'Balor', bossPower: 46000, levels: 50,
     synopsis: "Balor rouvre au Néant la route d'Avalon. Ses soldats se relèvent : il faut finir vite." },
-  { label: 'Finale', title: 'Le Crépuscule de tous', pantheon: 'all', boss: 'Le Néant', bossPower: 62000, levels: 10,
+  { label: 'Finale', title: 'Le Crépuscule de tous', pantheon: 'all', boss: 'Le Néant', bossPower: 62000, levels: 50,
     synopsis: "Les six panthéons s'unissent enfin contre le vide originel." },
 ];
 
-export type Level = { chapter: number; index: number; boss: boolean; need: number; name: string };
+/** Un niveau d'histoire. `elite` : gardien d'étape (mini-boss) tous les 10 niveaux ; `boss` : boss du chapitre. */
+export type Level = { chapter: number; index: number; boss: boolean; elite: boolean; need: number; name: string };
 
-// Difficulté en dents de scie ; à partir du chapitre 3, le boss est un « mur » (×1,06).
+/** Nombre de niveaux par chapitre avant le passage à 50 (pour convertir les anciennes sauvegardes). */
+export const OLD_CHAPTER_LEVELS = [5, 10, 10, 10, 10, 10, 10, 10];
+export const LEVELS_VERSION = 2;
+
+// Difficulté qui monte doucement dans le chapitre ; petit pic sur chaque gardien (×1,05)
+// et, à partir du chapitre 3, le boss est un « mur » (×1,06).
 export const LEVELS: Level[] = CHAPTERS.flatMap((c, ci) => {
   const prev = ci ? CHAPTERS[ci - 1].bossPower : 400;
   return Array.from({ length: c.levels }, (_, k) => {
     const boss = k === c.levels - 1;
+    const elite = !boss && (k + 1) % 10 === 0;
     let need = Math.round((prev + ((c.bossPower - prev) * (k + 1)) / c.levels) / 10) * 10;
+    if (elite) need = Math.round((need * 1.05) / 10) * 10;
     if (boss && ci >= 3) need = Math.round((need * 1.06) / 10) * 10;
-    return { chapter: ci, index: k, boss, need, name: boss ? c.boss : `${ci ? ci : 'P'}-${k + 1}` };
+    return { chapter: ci, index: k, boss, elite, need, name: boss ? c.boss : `${ci ? ci : 'P'}-${k + 1}` };
   });
 });
+
+/** Index du premier niveau d'un chapitre. */
+export const chapterStart = (ci: number) => CHAPTERS.slice(0, ci).reduce((n, c) => n + c.levels, 0);
 
 export const chapterColor = (c: Chapter) => (c.pantheon === 'all' ? '#7a4a8a' : PANTHEONS[c.pantheon].color);

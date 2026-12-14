@@ -3,6 +3,7 @@ import { Tab } from '../ui/TabBar';
 
 export type Overlay =
   | { kind: 'summon'; results: PullResult[] }
+  | { kind: 'chapter'; chapter: number }
   | { kind: 'prep'; level: number }
   | { kind: 'fight'; level: number }
   | { kind: 'hero'; id: string }

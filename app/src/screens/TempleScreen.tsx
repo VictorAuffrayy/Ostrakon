@@ -8,7 +8,7 @@ import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, team, teamPower, today } from '../game/logic';
 import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
-import { ARENA, BRAND, ENEMY, ICON, SHOP } from '../ui/assets';
+import { arenaOf, BRAND, foeOf, ICON, SHOP } from '../ui/assets';
 import { ZEUS_BANNER } from '../ui/heroImages';
 import { Battle } from '../ui/Battle';
 import { AmbrosiaIcon, CoinIcon, IchorIcon, SwordsIcon } from '../ui/icons';
@@ -48,8 +48,8 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
   const squad = team(state);
 
   // Le Néant mêle les monstres des six mondes : on change d'espèce à chaque vague.
-  const foe = chapter.pantheon === 'all' ? Object.values(ENEMY)[wave % 6] : ENEMY[chapter.pantheon];
-  const bg = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
+  const foe = foeOf({ ...level, boss: false }, wave);
+  const bg = arenaOf(level.chapter);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -159,7 +159,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
         </View>
 
         <GoldPlate
-          title={finished ? 'Histoire terminée' : level.boss ? 'Défier le boss' : `Défier l'étape ${level.name}`}
+          title={finished ? 'Histoire terminée' : level.boss ? 'Défier le boss' : level.elite ? `Défier le gardien ${level.name}` : `Défier l'étape ${level.name}`}
           subtitle={finished ? 'mode Difficile bientôt' : level.boss ? `${level.name} · puissance ${fmt(level.need)}` : `${chapter.label} · puissance conseillée ${fmt(level.need)}`}
           icon={<SwordsIcon size={24} color="#3b2410" />}
           onPress={challenge}

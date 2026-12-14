@@ -8,7 +8,7 @@ import { CHAPTERS, HERO_BY_ID, LEVELS, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { combos, heroLevel, heroRank, fmt, heroPower, setSquad, squadPower, team } from '../game/logic';
 import { FadeIn, Float, PopIn } from '../ui/anim';
-import { ARENA, BOSS, ENEMY } from '../ui/assets';
+import { arenaOf, foeOf } from '../ui/assets';
 import { HeroCard } from '../ui/HeroCard';
 import { Backdrop, GoldPlate, Meander, Shard, StoneSquare, tap } from '../ui/kit';
 import { SwordsIcon } from '../ui/icons';
@@ -33,8 +33,9 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
   const slotW = (width - 24 - 3 * 8) / 4;
   const cardW = (width - 24 - 4 * 8) / 5;
 
-  const arena = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
-  const foe = L.boss ? BOSS[L.chapter] : chapter.pantheon === 'all' ? Object.values(ENEMY)[level % 6] : ENEMY[chapter.pantheon];
+  const arena = arenaOf(L.chapter);
+  const foe = foeOf(L);
+  const big = L.boss || L.elite;
 
   const toggle = (id: string) => {
     tap();
@@ -60,7 +61,7 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
         <StoneSquare onPress={onClose} />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={styles.title}>Préparation</Text>
-          <Text style={styles.sub} numberOfLines={1}>{chapter.label} · {L.boss ? `Boss : ${L.name}` : `étape ${L.name}`}</Text>
+          <Text style={styles.sub} numberOfLines={1}>{chapter.label} · {L.boss ? `Boss : ${L.name}` : `${L.elite ? 'gardien' : 'étape'} ${L.name}`}</Text>
         </View>
         <View style={{ width: 44 }} />
       </View>
@@ -70,11 +71,11 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
         {/* Adversaire */}
         <View style={styles.enemy}>
           <Float amp={4} duration={2800}>
-            <Image source={foe} resizeMode="contain" style={{ width: L.boss ? 96 : 76, height: L.boss ? 96 : 76 }} />
+            <Image source={foe} resizeMode="contain" style={{ width: big ? 96 : 76, height: big ? 96 : 76 }} />
           </Float>
           <View style={{ flex: 1 }}>
-            <Text style={styles.enemyName} numberOfLines={1}>{L.boss ? L.name : `Monstres · ${chapter.title}`}</Text>
-            <Text style={styles.enemyInfo}>{L.boss ? 'Un seul adversaire, attaque de zone tous les 3 tours' : '2 vagues de 3 monstres'}</Text>
+            <Text style={styles.enemyName} numberOfLines={1}>{L.boss ? L.name : L.elite ? `Gardien · ${chapter.title}` : `Monstres · ${chapter.title}`}</Text>
+            <Text style={styles.enemyInfo}>{big ? 'Un seul adversaire, attaque de zone tous les 3 tours' : `${2 + Math.floor(L.index / 20)} vagues de 3 monstres`}</Text>
             <Text style={styles.enemyInfo}>Puissance conseillée <Text style={{ color: C.goldLight }}>{fmt(L.need)}</Text></Text>
           </View>
         </View>

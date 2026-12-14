@@ -10,7 +10,7 @@ Chaque bloc ci-dessous est un prompt complet : copiez-le tel quel dans Gemini, r
 
 Si une image détourée sort avec un fond qui n'est pas d'un magenta uni, régénérez-la : je retire ce magenta par script.
 
-82 images au total (les 8 dernières, section 9, pour les rangs d'ascension). Ordre conseillé : Hoplite, Archer crétois, Druide, Prêtresse d'Isis et Zeus d'abord, puis les icônes, puis le reste.
+101 images au total (section 9 : rangs d'ascension ; section 10 : monstres et gardiens des chapitres). Ordre conseillé : Hoplite, Archer crétois, Druide, Prêtresse d'Isis et Zeus d'abord, puis les icônes, puis le reste.
 
 ## 1. Personnages
 
@@ -1190,6 +1190,275 @@ Game icon sprite sheet. Every icon the same size, centered in its own cell, gene
 4. Polished silver-white with a sparkle.
 5. Iridescent rainbow, colors flowing across the star.
 6. Radiant gold with a white-hot center and tiny light rays.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+## 10. Monstres et gardiens des chapitres
+Chaque chapitre a 50 niveaux : ces monstres varient les vagues, et chaque gardien apparaît tous les 10 niveaux (mini-boss). Même dossier que les ennemis : `app/assets/brut/ennemis/`. Le Néant (finale) mélange les monstres des six mondes.
+
+### 83. Monstre grec : soldat squelette
+
+Fichier : `app/assets/brut/ennemis/grece-2.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Spartoi: skeleton hoplite risen from dragon teeth, cracked bronze helmet, round shield and spear, green ghostly glow in the eye sockets.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 84. Monstre grec : satyre guerrier
+
+Fichier : `app/assets/brut/ennemis/grece-3.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Wild satyr warrior with goat legs and horns, ivy crown, wooden club and panpipes on the belt, mischievous snarl.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 85. Monstre égyptien : guerrier chacal
+
+Fichier : `app/assets/brut/ennemis/egypte-2.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Jackal-headed temple guard, black fur, gold and lapis collar, long bronze spear, linen kilt.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 86. Monstre égyptien : scarabée géant
+
+Fichier : `app/assets/brut/ennemis/egypte-3.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Giant sacred scarab beetle with a metallic turquoise and gold shell, mandibles open, small sun disc between its horns.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 87. Monstre nordique : loup de givre
+
+Fichier : `app/assets/brut/ennemis/nord-2.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Frost wolf with pale blue fur, icicles hanging from its back, glowing white eyes, breath of cold mist.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 88. Monstre nordique : elfe noir
+
+Fichier : `app/assets/brut/ennemis/nord-3.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Dark elf archer from the underground forges, ash-grey skin, black leather armor with runes, short recurve bow.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 89. Monstre chinois : vampire sauteur
+
+Fichier : `app/assets/brut/ennemis/chine-2.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Jiangshi hopping vampire in Qing-style official robes, arms stretched forward, paper talisman on the forehead, pale green skin.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 90. Monstre chinois : esprit renard
+
+Fichier : `app/assets/brut/ennemis/chine-3.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Fox spirit with three tails, half fox half woman, red and white silk robes, blue foxfire flames floating around her hands.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 91. Monstre japonais : kappa
+
+Fichier : `app/assets/brut/ennemis/japon-2.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Kappa river imp, green scaly skin, turtle shell on the back, water-filled dish on the head, webbed claws.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 92. Monstre japonais : guerrier tengu
+
+Fichier : `app/assets/brut/ennemis/japon-3.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Tengu warrior with a long red nose mask and black crow wings, mountain ascetic robes, short katana and feather fan.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 93. Monstre celte : dame blanche hurlante
+
+Fichier : `app/assets/brut/ennemis/celtes-2.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Banshee: ghostly woman in tattered grey-green robes, long white hair floating, mouth open in a wailing scream, translucent lower body.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 94. Monstre celte : kelpie
+
+Fichier : `app/assets/brut/ennemis/celtes-3.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Common enemy illustration for a mobile RPG battle, facing left toward the heroes, whole body visible. Kelpie water horse, dark wet coat, mane of seaweed and reeds, dripping water, glowing teal eyes.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 95. Gardien du Prologue : chevalier du Voile
+
+Fichier : `app/assets/brut/ennemis/gardien-prologue.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Shadow hoplite from the torn Veil: armor of black smoke and cracked bronze, faceless helmet with violet light inside, tattered cape dissolving into mist.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 96. Gardien grec : Minotaure
+
+Fichier : `app/assets/brut/ennemis/gardien-grece.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Minotaur: huge bull-headed warrior, bronze nose ring, double-headed labrys axe, broken chains on the wrists.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 97. Gardien égyptien : sphinx
+
+Fichier : `app/assets/brut/ennemis/gardien-egypte.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Sphinx guardian: lion body with a stern pharaoh head and striped nemes headdress, golden wings folded, stone and gold.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 98. Gardien nordique : géant de givre
+
+Fichier : `app/assets/brut/ennemis/gardien-nord.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Frost giant (jötunn): towering blue-skinned giant with an icy beard, fur cloak, huge ice club, crystals growing on the shoulders.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 99. Gardien chinois : bête Nian
+
+Fichier : `app/assets/brut/ennemis/gardien-chine.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Nian beast: lion-like monster with a single horn, red and gold mane, fierce teeth, firecracker sparks around its paws.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 100. Gardien japonais : araignée géante
+
+Fichier : `app/assets/brut/ennemis/gardien-japon.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Tsuchigumo: giant earth spider with a demon-masked face, striped black and ochre legs, webs trailing behind.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 101. Gardien celte : cavalier sans tête
+
+Fichier : `app/assets/brut/ennemis/gardien-celtes.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Dullahan: headless rider on a black horse, holding his own glowing head high in one hand and a whip of bone in the other, dark green cloak.
 
 Image format: square 1:1 (1024 × 1024).
 

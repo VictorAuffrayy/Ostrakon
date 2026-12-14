@@ -3,7 +3,7 @@
 
 import {
   BASE_RANK, ENERGY_MAX, FEATURED, FEATURED_4, HERO_BY_ID, Hero, LEVELS, MOON_PRICE, PACKS, PACK_BONUS,
-  CHAPTERS, CONCORD_SIZE, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST,
+  CHAPTERS, chapterStart, CONCORD_SIZE, LEVELS_VERSION, OLD_CHAPTER_LEVELS, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST, Level,
 } from './data';
 
 export type GameState = {
@@ -39,6 +39,7 @@ export type GameState = {
   shards: number; // éclats d'étoile, pour l'ascension et les percées de niveau
   level: Record<string, number>; // niveau propre de chaque héros (absent = 1)
   ichor: number; // ichor, pour monter les niveaux des héros
+  levelsVersion: number; // découpage des chapitres de la sauvegarde (2 = 50 niveaux par chapitre)
 };
 
 export const freshState = (): GameState => ({
@@ -74,7 +75,17 @@ export const freshState = (): GameState => ({
   shards: 60,
   level: {},
   ichor: 3000,
+  levelsVersion: LEVELS_VERSION,
 });
+
+/** Convertit un index de niveau de l'ancien découpage (5 puis 10 par chapitre) vers 50 par chapitre. */
+function migrateLevelIndex(old: number) {
+  let ci = 0;
+  let rest = old;
+  while (ci < OLD_CHAPTER_LEVELS.length && rest >= OLD_CHAPTER_LEVELS[ci]) { rest -= OLD_CHAPTER_LEVELS[ci]; ci++; }
+  if (ci >= CHAPTERS.length) return LEVELS.length;
+  return chapterStart(ci) + Math.floor((rest * CHAPTERS[ci].levels) / OLD_CHAPTER_LEVELS[ci]);
+}
 
 const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
 
@@ -88,6 +99,18 @@ export const today = (s: GameState) => {
 export function normalize(saved: Partial<GameState> | null): GameState {
   const s = { ...freshState(), ...(saved ?? {}) };
   if (!s.idleSince) s.idleSince = Date.now();
+  // Ancienne sauvegarde (5 à 10 niveaux par chapitre) : on garde la même avancée dans chaque chapitre.
+  if (saved && (saved.levelsVersion ?? 1) < LEVELS_VERSION) {
+    s.progress = migrateLevelIndex(s.progress);
+    const stars: Record<number, number> = {};
+    Object.entries(s.stars ?? {}).forEach(([i, n]) => {
+      const a = migrateLevelIndex(Number(i));
+      const b = migrateLevelIndex(Number(i) + 1);
+      for (let k = a; k < Math.min(b, s.progress); k++) stars[k] = n;
+    });
+    s.stars = stars;
+    s.levelsVersion = LEVELS_VERSION;
+  }
   // Ancienne sauvegarde (niveau d'équipe) : chaque héros reçoit un niveau équivalent, dans la limite de son rang.
   if (saved && !saved.level) {
     s.level = {};
@@ -113,7 +136,7 @@ export const spareCopies = (s: GameState, id: string) => Math.max(0, (s.owned[id
 export function unlockLabel(progress: number) {
   if (progress <= 0) return '';
   const L = LEVELS[progress - 1];
-  return L.boss ? `Vaincre ${L.name} (${CHAPTERS[L.chapter].label})` : `Gagner l'étape ${L.name}`;
+  return L.boss ? `Vaincre ${L.name} (fin du ${CHAPTERS[L.chapter].label})` : `Gagner l'étape ${L.name}`;
 }
 export const rankUnlocked = (s: GameState, rank: number) => s.progress >= RANK_UNLOCK[rank];
 
@@ -343,6 +366,16 @@ export type FightResult = {
   need: number;
 };
 
+/** Butin d'une victoire ; l'ambroisie (gems) n'est donnée qu'à la première victoire. */
+export function levelRewards(L: Level) {
+  return {
+    gold: L.boss ? 3000 : L.elite ? 1200 : 300 + L.chapter * 60,
+    ichor: L.boss ? 2000 : L.elite ? 800 : 200 + L.chapter * 40,
+    shards: L.boss ? 30 : L.elite ? 12 : 3,
+    gems: L.boss ? 200 : L.elite ? 50 : 10,
+  };
+}
+
 /** Applique l'issue d'un combat joué (gagné ou non, étoiles selon les PV restants). */
 export function resolveFight(state: GameState, level: number, win: boolean, stars: number, power: number): { state: GameState; result: FightResult } {
   const s = clone(state);
@@ -350,13 +383,14 @@ export function resolveFight(state: GameState, level: number, win: boolean, star
   let reward = 0;
   let gold = 0;
   if (win) {
-    gold = L.boss ? 2000 : 400;
+    const r = levelRewards(L);
+    gold = r.gold;
     s.gold += gold;
-    s.shards += L.boss ? 30 : 6;
-    s.ichor += L.boss ? 1500 : 300;
+    s.shards += r.shards;
+    s.ichor += r.ichor;
     if (level >= s.progress) {
       s.progress = level + 1;
-      reward = L.boss ? 200 : 30;
+      reward = levelRewards(L).gems;
       s.gems += reward;
     }
     s.stars[level] = Math.max(s.stars[level] ?? 0, stars);
@@ -365,7 +399,7 @@ export function resolveFight(state: GameState, level: number, win: boolean, star
 }
 
 /** Entraînement : de l'énergie contre de l'ichor (pour les niveaux des héros). */
-export const trainGain = (s: GameState) => 600 + s.progress * 60;
+export const trainGain = (s: GameState) => 600 + s.progress * 12;
 export function train(state: GameState): { state: GameState; message: string } {
   if (state.energy < TRAIN_COST) return { state, message: "Plus assez d'énergie. Revenez demain." };
   const s = clone(state);
@@ -381,10 +415,10 @@ export const IDLE_CAP_MIN = 12 * 60;
 
 /** Gains par minute, selon l'avancée dans l'histoire. */
 export const idleRates = (s: GameState) => ({
-  gold: 20 + s.progress * 6,
-  gems: 0.1 + s.progress * 0.01, // environ 6 ambroisie par heure au début
-  shards: 0.08 + s.progress * 0.004, // environ 5 éclats d'étoile par heure au début
-  ichor: 12 + s.progress * 4,
+  gold: 20 + s.progress * 1.2,
+  gems: 0.1 + s.progress * 0.002, // environ 6 ambroisie par heure au début
+  shards: 0.08 + s.progress * 0.0008, // environ 5 éclats d'étoile par heure au début
+  ichor: 12 + s.progress * 0.8,
 });
 
 export function idleLoot(s: GameState, now = Date.now()) {

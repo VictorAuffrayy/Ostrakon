@@ -12,6 +12,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { GameProvider, useGame } from './src/game/GameProvider';
 import { AgoraScreen } from './src/screens/AgoraScreen';
+import { ChapterMapOverlay } from './src/screens/ChapterMapOverlay';
 import { FightOverlay } from './src/screens/FightOverlay';
 import { PrepOverlay } from './src/screens/PrepOverlay';
 import { HeroSheet } from './src/screens/HeroSheet';
@@ -49,6 +50,8 @@ function Game() {
         <View key={i} style={StyleSheet.absoluteFill}>
           {o.kind === 'summon' ? (
             <SummonOverlay results={o.results} onClose={close} onOpenHero={(id) => open({ kind: 'hero', id })} />
+          ) : o.kind === 'chapter' ? (
+            <ChapterMapOverlay chapter={o.chapter} topInset={insets.top} onClose={close} onFight={(level) => open({ kind: 'prep', level })} />
           ) : o.kind === 'prep' ? (
             <PrepOverlay level={o.level} topInset={insets.top} onClose={close} onStart={() => replace({ kind: 'fight', level: o.level })} />
           ) : o.kind === 'fight' ? (
