@@ -1,17 +1,17 @@
 // Fiche d'un héros : illustration dans un cadre à méandres, stèle de marbre en dessous.
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { isValidElement, useState } from 'react';
 import { Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { BASE_RANK, HERO_BY_ID, MAX_RANK, PANTHEONS, RANKS, Role } from '../game/data';
+import { BASE_RANK, HERO_BY_ID, CONCORD_UNLOCK, LEVEL_CAP, MAX_RANK, PANTHEONS, RANKS, Role } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { ascend, ascendCheck, fmt, heroPower, heroRank, spareCopies } from '../game/logic';
+import { ascend, ascendCheck, concordOpen, fmt, heroLevel, heroPower, heroRank, isSynced, levelCheck, levelUp, rankUnlocked, spareCopies, unlockLabel } from '../game/logic';
 import { FadeIn, PopIn, Pulse, Spin } from '../ui/anim';
 import { ICON, SKILL, SUMMON } from '../ui/assets';
 import { RankStars, rankFrame } from '../ui/HeroCard';
 import { HeroArt } from '../ui/HeroArt';
-import { PantheonMedal } from '../ui/icons';
-import { GoldPlate, MarbleChip, Meander, tap } from '../ui/kit';
+import { IchorIcon, PantheonMedal } from '../ui/icons';
+import { GoldPlate, MarbleChip, Meander, Shard, tap } from '../ui/kit';
 import { C, F } from '../ui/theme';
 
 const TABS = ['Compétences', 'Reliques', 'Histoire'] as const;
@@ -43,6 +43,13 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
   const check = ascendCheck(state, hero.id);
   const next = check.next != null ? RANKS[check.next] : null;
   const owned = !!state.owned[hero.id];
+  const lv = levelCheck(state, hero.id);
+  const synced = isSynced(state, hero.id);
+  const doLevel = (n: number) => {
+    const r = levelUp(state, hero.id, n);
+    if (r.gained) setState(r.state);
+    showToast(r.message);
+  };
   // Animation d'ascension : affichée quelques instants après un passage de rang.
   const [burst, setBurst] = useState<number | null>(null);
 
@@ -77,9 +84,38 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
             <MarbleChip label={p.name} style={styles.chip} />
             <MarbleChip label={hero.role} style={styles.chip} />
             <MarbleChip label={R.name} style={styles.chip} />
+            {owned ? <MarbleChip label={`Niveau ${heroLevel(state, hero.id)}`} style={styles.chip} /> : null}
             <MarbleChip label={`Puissance ${fmt(heroPower(state, hero))}`} style={styles.chip} />
           </View>
           <View style={styles.quoteBox}><Text style={styles.quote}>« {hero.line} »</Text></View>
+
+          {/* Niveau : plafonné par le rang ; percée (éclats) tous les 10 niveaux. */}
+          {owned ? (
+            <View style={styles.asc}>
+              <Text style={styles.ascTitle}>Niveau {lv.lvl} <Text style={styles.capText}>/ {lv.cap}</Text></Text>
+              <View style={styles.lvBar}><View style={[styles.lvFill, { width: `${(lv.lvl / lv.cap) * 100}%` }]} /></View>
+              {synced ? <Text style={styles.synced}>Aligné sur le Cercle de Concorde (vos 5 meilleurs héros)</Text> : null}
+              {lv.capped ? (
+                <Text style={styles.missing}>
+                  Plafond du rang {R.name}.{check.next != null ? ` Au rang ${RANKS[check.next].name}, le plafond passe à ${LEVEL_CAP[check.next]}.` : ''}
+                </Text>
+              ) : (
+                <>
+                  <View style={styles.costs}>
+                    <Cost icon={ICON.or} label="Or" have={state.gold} need={lv.gold} />
+                    <Cost icon={<IchorIcon size={34} />} label="Ichor" have={state.ichor} need={lv.ichor} />
+                    {lv.shards ? <Cost icon={ICON.eclats} label="Percée" have={state.shards} need={lv.shards} /> : null}
+                  </View>
+                  <View style={styles.lvButtons}>
+                    <Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} style={{ flex: 1 }} />
+                    <Shard title="+10" color="#a8301a" onPress={() => doLevel(10)} disabled={!lv.ok} style={{ flex: 0.6 }} />
+                  </View>
+                  {!lv.ok ? <Text style={styles.missing}>{lv.missing} L'ichor vient du butin, des combats et de l'entraînement.</Text> : null}
+                </>
+              )}
+              {!concordOpen(state) ? <Text style={styles.hint}>Cercle de Concorde (partage de niveau) : {unlockLabel(CONCORD_UNLOCK)}.</Text> : null}
+            </View>
+          ) : null}
 
           {/* Ascension : échelle des rangs, coût du suivant, bouton. */}
           {owned ? (
@@ -97,6 +133,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
                       >
                         {RANKS[k].plus ? <Text style={styles.stepPlus}>+</Text> : null}
                       </LinearGradient>
+                      {!rankUnlocked(state, k) ? <Text style={styles.stepLock}>🔒</Text> : null}
                     </View>
                   );
                 })}
@@ -112,16 +149,28 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
                       <Text style={[styles.rankTagText, { color: rankFrame(check.next!).name }]}>{next.name}</Text>
                     </View>
                   </View>
-                  <Text style={styles.ascPower}>Puissance {fmt(R.power)} ➜ <Text style={{ color: '#2a7a2a' }}>{fmt(next.power)}</Text></Text>
+                  <Text style={styles.ascPower}>
+                    Puissance de base {fmt(R.power)} ➜ <Text style={{ color: '#2a7a2a' }}>{fmt(next.power)}</Text>
+                  </Text>
+                  <Text style={[styles.ascPower, { marginTop: -6 }]}>
+                    Niveau max {LEVEL_CAP[rank]} ➜ <Text style={{ color: '#2a7a2a' }}>{LEVEL_CAP[check.next!]}</Text>
+                  </Text>
                   <View style={styles.costs}>
                     <Cost icon={ICON.eveil} label="Exemplaires" have={spareCopies(state, hero.id)} need={check.copies} />
                     <Cost icon={ICON.or} label="Or" have={state.gold} need={check.gold} />
                     <Cost icon={ICON.eclats} label="Éclats" have={state.shards} need={check.shards} />
                   </View>
-                  <Pulse active={check.ok} scale={1.04} duration={1200}>
-                    <GoldPlate title={`Élever au rang ${next.name}`} onPress={doAscend} disabled={!check.ok} size="m" style={{ marginHorizontal: 16 }} />
-                  </Pulse>
-                  {!check.ok ? <Text style={styles.missing}>{check.missing} Les exemplaires viennent des invocations en double.</Text> : null}
+                  {check.locked ? (
+                    <View style={styles.lockBox}>
+                      <Text style={styles.lockTitle}>🔒 Rang {next.name} verrouillé</Text>
+                      <Text style={styles.lockText}>Débloqué en avançant dans l'histoire : {check.locked}.</Text>
+                    </View>
+                  ) : (
+                    <Pulse active={check.ok} scale={1.04} duration={1200}>
+                      <GoldPlate title={`Élever au rang ${next.name}`} onPress={doAscend} disabled={!check.ok} size="m" style={{ marginHorizontal: 16 }} />
+                    </Pulse>
+                  )}
+                  {!check.ok && check.missing ? <Text style={styles.missing}>{check.missing} Les exemplaires viennent des invocations en double ; chaque rang en demande un de plus.</Text> : null}
                 </>
               ) : (
                 <Text style={styles.maxed}>Rang maximal atteint pour un héros ★{hero.rarity}.</Text>
@@ -182,11 +231,11 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
 }
 
 /** Une ligne de coût : icône, possédé / requis (en rouge s'il en manque). */
-function Cost({ icon, label, have, need }: { icon: ImageSourcePropType; label: string; have: number; need: number }) {
+function Cost({ icon, label, have, need }: { icon: ImageSourcePropType | React.ReactElement; label: string; have: number; need: number }) {
   const ok = have >= need;
   return (
     <View style={styles.cost}>
-      <Image source={icon} resizeMode="contain" style={{ width: 34, height: 34 }} />
+      {isValidElement(icon) ? icon : <Image source={icon as ImageSourcePropType} resizeMode="contain" style={{ width: 34, height: 34 }} />}
       <Text style={styles.costLabel}>{label}</Text>
       <Text style={[styles.costValue, { color: ok ? '#2a6a2a' : '#b02a1a' }]}>{fmt(have)} / {fmt(need)}</Text>
     </View>
@@ -215,6 +264,16 @@ const styles = StyleSheet.create({
   costLabel: { fontFamily: F.ui, fontSize: 12, color: '#5a4a3a' },
   costValue: { fontFamily: F.uiBold, fontSize: 14 },
   missing: { fontFamily: F.ui, fontSize: 12, color: '#8a3a2a', textAlign: 'center' },
+  capText: { fontFamily: F.ui, fontSize: 16, color: '#7a6a5a' },
+  lvBar: { height: 8, borderRadius: 4, backgroundColor: '#d8ccb4', overflow: 'hidden', marginHorizontal: 10 },
+  lvFill: { height: '100%', backgroundColor: C.gold },
+  lvButtons: { flexDirection: 'row', gap: 8, marginHorizontal: 8 },
+  synced: { fontFamily: F.uiBold, fontSize: 12, color: '#2a6a8a', textAlign: 'center' },
+  hint: { fontFamily: F.ui, fontSize: 12, color: '#7a6a5a', textAlign: 'center' },
+  stepLock: { position: 'absolute', top: -6, right: -8, fontSize: 11 },
+  lockBox: { backgroundColor: '#e8dcc6', borderRadius: 6, borderWidth: 1.5, borderColor: '#a8925e', padding: 8, marginHorizontal: 8 },
+  lockTitle: { fontFamily: F.uiBold, fontSize: 15, color: '#6a3a1a', textAlign: 'center' },
+  lockText: { fontFamily: F.ui, fontSize: 13, color: '#5a4a3a', textAlign: 'center' },
   maxed: { fontFamily: F.uiBold, fontSize: 15, color: '#2a6a2a', textAlign: 'center' },
   burstWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,4,6,0.6)' },
   burstRays: { position: 'absolute', width: 520, height: 520 },

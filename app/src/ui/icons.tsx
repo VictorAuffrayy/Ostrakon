@@ -36,6 +36,20 @@ export const Laurel = ({ size = 26, color = C.gold, flip = false }: P & { flip?:
   </Svg>
 );
 
+/** Ichor (le sang doré des dieux) : goutte dorée, pour les niveaux des héros. */
+export const IchorIcon = ({ size = 22 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Defs>
+      <LinearGradient id="ichor" x1="0" y1="0" x2="1" y2="1">
+        <Stop offset="0" stopColor="#fff6c0" />
+        <Stop offset="0.45" stopColor="#f2b23e" />
+        <Stop offset="1" stopColor="#a8521a" />
+      </LinearGradient>
+    </Defs>
+    <Path d="M12 2C12 2 4.5 10.5 4.5 15a7.5 7.5 0 0 0 15 0C19.5 10.5 12 2 12 2Z" fill="url(#ichor)" stroke="#6a2a0a" strokeWidth="1.2" />
+    <Ellipse cx="9.2" cy="14" rx="1.6" ry="2.8" fill="#fffbe6" opacity="0.8" />
+  </Svg>
+);
 
 type IconProps = { size?: number; color?: string };
 const pic = (src: number | object, def: number) => ({ size = def }: IconProps) => (

@@ -3,7 +3,7 @@
 
 import {
   BASE_RANK, ENERGY_MAX, FEATURED, FEATURED_4, HERO_BY_ID, Hero, LEVELS, MOON_PRICE, PACKS, PACK_BONUS,
-  MAX_RANK, PANTHEONS, PantheonId, PASS_PRICE, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TEAM_LEVEL_MAX, TRAIN_COST,
+  CHAPTERS, CONCORD_SIZE, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST,
 } from './data';
 
 export type GameState = {
@@ -36,7 +36,9 @@ export type GameState = {
   squad: string[]; // équipe choisie pour les combats d'histoire (vide = les 4 plus forts)
   autoFight: boolean; // ultimes lancés automatiquement
   rank: Record<string, number>; // rang d'ascension (index dans RANKS), absent = rang de base
-  shards: number; // éclats d'étoile, pour l'ascension
+  shards: number; // éclats d'étoile, pour l'ascension et les percées de niveau
+  level: Record<string, number>; // niveau propre de chaque héros (absent = 1)
+  ichor: number; // ichor, pour monter les niveaux des héros
 };
 
 export const freshState = (): GameState => ({
@@ -70,6 +72,8 @@ export const freshState = (): GameState => ({
   autoFight: true,
   rank: {},
   shards: 60,
+  level: {},
+  ichor: 3000,
 });
 
 const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
@@ -84,6 +88,14 @@ export const today = (s: GameState) => {
 export function normalize(saved: Partial<GameState> | null): GameState {
   const s = { ...freshState(), ...(saved ?? {}) };
   if (!s.idleSince) s.idleSince = Date.now();
+  // Ancienne sauvegarde (niveau d'équipe) : chaque héros reçoit un niveau équivalent, dans la limite de son rang.
+  if (saved && !saved.level) {
+    s.level = {};
+    for (const id of Object.keys(s.owned)) {
+      if (!s.owned[id] || !HERO_BY_ID[id]) continue;
+      s.level[id] = Math.min(levelCap(s, id), 1 + Math.round((s.teamLevel - 1) * 2.5));
+    }
+  }
   if (s.energyDay !== today(s)) {
     s.energy = ENERGY_MAX;
     s.energyDay = today(s);
@@ -91,36 +103,51 @@ export function normalize(saved: Partial<GameState> | null): GameState {
   return s;
 }
 
-// --- Puissance ---
-
 // --- Ascension ---
 
 export const heroRank = (s: GameState, id: string) => s.rank?.[id] ?? BASE_RANK[HERO_BY_ID[id].rarity];
 /** Exemplaires en réserve (doublons pas encore utilisés pour l'ascension). */
 export const spareCopies = (s: GameState, id: string) => Math.max(0, (s.owned[id] ?? 0) - 1);
-export const heroPower = (s: GameState, h: Hero) => RANKS[heroRank(s, h.id)].power;
 
-export type AscendCheck = { next: number | null; copies: number; gold: number; shards: number; ok: boolean; missing: string };
+/** Étape d'histoire à gagner pour débloquer un rang, en clair. */
+export function unlockLabel(progress: number) {
+  if (progress <= 0) return '';
+  const L = LEVELS[progress - 1];
+  return L.boss ? `Vaincre ${L.name} (${CHAPTERS[L.chapter].label})` : `Gagner l'étape ${L.name}`;
+}
+export const rankUnlocked = (s: GameState, rank: number) => s.progress >= RANK_UNLOCK[rank];
 
-/** Ce qu'il faut pour passer au rang suivant, et ce qui manque. */
+export type AscendCheck = {
+  next: number | null; copies: number; gold: number; shards: number; ok: boolean; missing: string; locked: string;
+};
+
+/** Ce qu'il faut pour passer au rang suivant, et ce qui manque (exemplaires, ressources ou avancée dans l'histoire). */
 export function ascendCheck(s: GameState, id: string): AscendCheck {
   const h = HERO_BY_ID[id];
   const r = heroRank(s, id);
   const cost = RANKS[r].cost;
   if (!s.owned[id] || !cost || r >= MAX_RANK[h.rarity]) {
-    return { next: null, copies: 0, gold: 0, shards: 0, ok: false, missing: r >= MAX_RANK[h.rarity] ? 'Rang maximal' : '' };
+    return { next: null, copies: 0, gold: 0, shards: 0, ok: false, locked: '', missing: r >= MAX_RANK[h.rarity] ? 'Rang maximal' : '' };
   }
+  const next = r + 1;
+  const copies = copiesFor(r - BASE_RANK[h.rarity], next === MAX_RANK[h.rarity]);
+  const locked = rankUnlocked(s, next) ? '' : unlockLabel(RANK_UNLOCK[next]);
   const miss: string[] = [];
-  if (spareCopies(s, id) < cost.copies) miss.push(`${cost.copies - spareCopies(s, id)} exemplaire(s)`);
+  if (spareCopies(s, id) < copies) miss.push(`${copies - spareCopies(s, id)} exemplaire(s)`);
   if (s.gold < cost.gold) miss.push(`${fmt(cost.gold - s.gold)} or`);
   if (s.shards < cost.shards) miss.push(`${cost.shards - s.shards} éclats`);
-  return { next: r + 1, ...cost, ok: !miss.length, missing: miss.length ? `Il manque ${miss.join(', ')}.` : '' };
+  return {
+    next, copies, ...cost, locked,
+    ok: !miss.length && !locked,
+    missing: miss.length ? `Il manque ${miss.join(', ')}.` : '',
+  };
 }
 
 export const canAscend = (s: GameState, id: string) => ascendCheck(s, id).ok;
 
 export function ascend(state: GameState, id: string): { state: GameState; message: string; ok: boolean } {
   const c = ascendCheck(state, id);
+  if (c.locked) return { state, message: `Rang verrouillé : ${c.locked}.`, ok: false };
   if (!c.ok || c.next == null) return { state, message: c.missing || 'Ascension impossible.', ok: false };
   const s = clone(state);
   s.owned[id] -= c.copies;
@@ -129,6 +156,68 @@ export function ascend(state: GameState, id: string): { state: GameState; messag
   s.rank = { ...(s.rank ?? {}), [id]: c.next };
   return { state: s, message: `${HERO_BY_ID[id].name} devient ${RANKS[c.next].name} !`, ok: true };
 }
+
+// --- Niveaux des héros ---
+
+export const levelCap = (s: GameState, id: string) => LEVEL_CAP[heroRank(s, id)];
+const ownLevel = (s: GameState, id: string) => s.level?.[id] ?? 1;
+export const concordOpen = (s: GameState) => s.progress >= CONCORD_UNLOCK;
+
+/** Les 5 héros au plus haut niveau propre : ils fixent le niveau du Cercle de Concorde. */
+export function concordCircle(s: GameState) {
+  const ids = ROSTER.filter((h) => s.owned[h.id]).map((h) => h.id).sort((a, b) => ownLevel(s, b) - ownLevel(s, a));
+  const top = ids.slice(0, CONCORD_SIZE);
+  const level = top.length >= CONCORD_SIZE ? ownLevel(s, top[CONCORD_SIZE - 1]) : 1;
+  return { top, level };
+}
+
+/** Niveau effectif : le sien, ou celui du Cercle de Concorde s'il est plus haut, dans la limite du rang. */
+export function heroLevel(s: GameState, id: string) {
+  const own = ownLevel(s, id);
+  const shared = concordOpen(s) ? concordCircle(s).level : 1;
+  return Math.min(levelCap(s, id), Math.max(own, shared));
+}
+export const isSynced = (s: GameState, id: string) => concordOpen(s) && heroLevel(s, id) > ownLevel(s, id);
+
+/** Puissance d'un héros : rang × niveau (+12 % par niveau). */
+export const heroPower = (s: GameState, h: Hero) =>
+  Math.round(RANKS[heroRank(s, h.id)].power * (1 + (heroLevel(s, h.id) - 1) * 0.12));
+
+export type LevelCheck = { lvl: number; cap: number; gold: number; ichor: number; shards: number; ok: boolean; missing: string; capped: boolean };
+
+export function levelCheck(s: GameState, id: string): LevelCheck {
+  const lvl = heroLevel(s, id);
+  const cap = levelCap(s, id);
+  const c = levelCost(lvl);
+  if (lvl >= cap) return { lvl, cap, ...c, ok: false, capped: true, missing: '' };
+  const miss: string[] = [];
+  if (s.gold < c.gold) miss.push(`${fmt(c.gold - s.gold)} or`);
+  if (s.ichor < c.ichor) miss.push(`${fmt(c.ichor - s.ichor)} ichor`);
+  if (s.shards < c.shards) miss.push(`${c.shards - s.shards} éclats`);
+  return { lvl, cap, ...c, ok: !miss.length && !!s.owned[id], capped: false, missing: miss.length ? `Il manque ${miss.join(', ')}.` : '' };
+}
+
+/** Monte un héros de `times` niveaux au plus (s'arrête au plafond ou faute de ressources). */
+export function levelUp(state: GameState, id: string, times = 1): { state: GameState; message: string; gained: number } {
+  let s = state;
+  let gained = 0;
+  while (gained < times) {
+    const c = levelCheck(s, id);
+    if (!c.ok) break;
+    if (s === state) s = clone(state);
+    s.gold -= c.gold;
+    s.ichor -= c.ichor;
+    s.shards -= c.shards;
+    s.level = { ...(s.level ?? {}), [id]: c.lvl + 1 };
+    gained++;
+  }
+  if (!gained) {
+    const c = levelCheck(state, id);
+    return { state, gained, message: c.capped ? `Plafond du rang atteint (niveau ${c.cap}). Faites-le monter de rang.` : c.missing };
+  }
+  return { state: s, gained, message: `${HERO_BY_ID[id].name} passe niveau ${heroLevel(s, id)}` };
+}
+
 /** Équipe choisie par le joueur, sinon les 4 héros les plus puissants. */
 export const team = (s: GameState): Hero[] => {
   const picked = (s.squad ?? []).filter((id) => s.owned[id]).map((id) => HERO_BY_ID[id]).filter(Boolean);
@@ -181,9 +270,9 @@ export function combos(heroes: Hero[]): Combo[] {
 
 export const comboBonus = (heroes: Hero[]) => combos(heroes).reduce((s, c) => s + c.bonus, 0);
 
-/** Puissance d'une équipe : héros × niveau d'équipe × combos. */
+/** Puissance d'une équipe : somme des héros (rang × niveau) × combos. */
 export const squadPower = (s: GameState, heroes: Hero[]) =>
-  Math.round(heroes.reduce((sum, h) => sum + heroPower(s, h), 0) * (1 + (s.teamLevel - 1) * 0.3) * (1 + comboBonus(heroes)));
+  Math.round(heroes.reduce((sum, h) => sum + heroPower(s, h), 0) * (1 + comboBonus(heroes)));
 export const teamPower = (s: GameState) => squadPower(s, team(s));
 
 export function setSquad(state: GameState, ids: string[], auto: boolean) {
@@ -264,6 +353,7 @@ export function resolveFight(state: GameState, level: number, win: boolean, star
     gold = L.boss ? 2000 : 400;
     s.gold += gold;
     s.shards += L.boss ? 30 : 6;
+    s.ichor += L.boss ? 1500 : 300;
     if (level >= s.progress) {
       s.progress = level + 1;
       reward = L.boss ? 200 : 30;
@@ -274,13 +364,14 @@ export function resolveFight(state: GameState, level: number, win: boolean, star
   return { state: s, result: { level, win, stars: win ? stars : 0, reward, gold, power, need: L.need } };
 }
 
+/** Entraînement : de l'énergie contre de l'ichor (pour les niveaux des héros). */
+export const trainGain = (s: GameState) => 600 + s.progress * 60;
 export function train(state: GameState): { state: GameState; message: string } {
   if (state.energy < TRAIN_COST) return { state, message: "Plus assez d'énergie. Revenez demain." };
-  if (state.teamLevel >= TEAM_LEVEL_MAX) return { state, message: "Niveau d'équipe maximal atteint." };
   const s = clone(state);
   s.energy -= TRAIN_COST;
-  s.teamLevel++;
-  return { state: s, message: `Niveau d'équipe ${s.teamLevel} · puissance ${fmt(teamPower(s))}` };
+  s.ichor += trainGain(state);
+  return { state: s, message: `Entraînement : +${fmt(trainGain(state))} ichor` };
 }
 
 // --- Combats automatiques (butin d'attente) ---
@@ -293,12 +384,13 @@ export const idleRates = (s: GameState) => ({
   gold: 20 + s.progress * 6,
   gems: 0.1 + s.progress * 0.01, // environ 6 ambroisie par heure au début
   shards: 0.08 + s.progress * 0.004, // environ 5 éclats d'étoile par heure au début
+  ichor: 12 + s.progress * 4,
 });
 
 export function idleLoot(s: GameState, now = Date.now()) {
   const minutes = Math.min(IDLE_CAP_MIN, Math.max(0, (now - s.idleSince) / 60000));
   const r = idleRates(s);
-  return { minutes, gold: Math.floor(minutes * r.gold), gems: Math.floor(minutes * r.gems), shards: Math.floor(minutes * r.shards), full: minutes >= IDLE_CAP_MIN };
+  return { minutes, gold: Math.floor(minutes * r.gold), gems: Math.floor(minutes * r.gems), shards: Math.floor(minutes * r.shards), ichor: Math.floor(minutes * r.ichor), full: minutes >= IDLE_CAP_MIN };
 }
 
 export function claimIdle(state: GameState, now = Date.now()) {
@@ -308,8 +400,9 @@ export function claimIdle(state: GameState, now = Date.now()) {
   s.gold += loot.gold;
   s.gems += loot.gems;
   s.shards += loot.shards;
+  s.ichor += loot.ichor;
   s.idleSince = now;
-  return { state: s, message: `Butin : +${fmt(loot.gold)} or${loot.gems ? ` · +${loot.gems} ambroisie` : ''}${loot.shards ? ` · +${loot.shards} éclats` : ''}` };
+  return { state: s, message: `Butin : +${fmt(loot.gold)} or · +${fmt(loot.ichor)} ichor${loot.gems ? ` · +${loot.gems} ambroisie` : ''}${loot.shards ? ` · +${loot.shards} éclats` : ''}` };
 }
 
 // --- Boutique (simulée) ---
@@ -333,18 +426,44 @@ export function buyMoon(state: GameState) {
   return { state: s, message: 'Offrande lunaire active : +300 maintenant, +90 par jour au Temple' };
 }
 
-export const passLevel = (s: GameState) => Math.min(10, Math.floor(s.progress / 2));
+export const passLevel = (s: GameState) => Math.min(PASS_TIERS, Math.floor(s.progress / PASS_STEP));
+
+/** Récompenses du palier `from` (inclus) au palier `to` (exclu), regroupées par type. */
+function passRewards(from: number, to: number, heroic: boolean) {
+  const out: PassReward[] = [];
+  for (let t = from; t < to; t++) out.push(heroic ? passHeroic(t) : passFree(t));
+  return out;
+}
+
+/** Nombre de récompenses prêtes à récupérer, toutes pistes confondues. */
 export const passClaimable = (s: GameState) =>
-  (passLevel(s) - s.passFree) * 60 + (s.pass ? (passLevel(s) - s.passHeroic) * 120 : 0);
+  Math.max(0, passLevel(s) - s.passFree) + (s.pass ? Math.max(0, passLevel(s) - s.passHeroic) : 0);
 
 export function claimPass(state: GameState) {
-  const gain = passClaimable(state);
-  if (!gain) return { state, message: 'Rien à récupérer : gagnez des combats.' };
+  if (!passClaimable(state)) return { state, message: 'Rien à récupérer : gagnez des combats.' };
   const s = clone(state);
-  s.gems += gain;
-  s.passFree = passLevel(s);
-  if (s.pass) s.passHeroic = passLevel(s);
-  return { state: s, message: `+${fmt(gain)} ambroisie` };
+  const pl = passLevel(s);
+  const got = [...passRewards(s.passFree, pl, false), ...(s.pass ? passRewards(s.passHeroic, pl, true) : [])];
+  const sum = { gems: 0, gold: 0, shards: 0 };
+  const heroes: string[] = [];
+  for (const r of got) {
+    if (r.kind === 'hero') {
+      s.owned[r.id] = (s.owned[r.id] ?? 0) + r.amount;
+      heroes.push(HERO_BY_ID[r.id].name);
+    } else sum[r.kind] += r.amount;
+  }
+  s.gems += sum.gems;
+  s.gold += sum.gold;
+  s.shards += sum.shards;
+  s.passFree = pl;
+  if (s.pass) s.passHeroic = pl;
+  const parts = [
+    sum.gems && `+${fmt(sum.gems)} ambroisie`,
+    sum.gold && `+${fmt(sum.gold)} or`,
+    sum.shards && `+${fmt(sum.shards)} éclats`,
+    ...heroes.map((n) => `${n} ×1`),
+  ].filter(Boolean);
+  return { state: s, message: parts.join(' · ') };
 }
 
 export function buyPass(state: GameState) {

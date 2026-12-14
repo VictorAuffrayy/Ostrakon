@@ -212,7 +212,7 @@ Un joueur gratuit gagne environ 4 800 ambroisie par mois, soit 30 tirages : asse
 | --- | --- | --- | --- |
 | Offrande lunaire (abonnement 30 jours) | 4,99 € | 300 ambroisie tout de suite, puis 90 par jour | 0,27 € |
 | Pack de bienvenue (une fois) | 4,99 € | 680 ambroisie et un ★4 au choix | 1,17 € |
-| Passe Odyssée (6 semaines) | 9,99 € | 680 ambroisie, 5 tickets d'invocation, matériaux, un skin | environ 1 € |
+| Pass Odyssée (6 semaines) | 9,99 € | 680 ambroisie, 5 tickets d'invocation, matériaux, un skin | environ 1 € |
 | Packs de 60 à 6 480 ambroisie | 0,99 € à 99,99 € | Ambroisie, bonus doublé au premier achat de chaque palier | 2,64 € à 1,98 € |
 | Skin de personnage | 9,99 € à 19,99 € | Apparence et animations, sans bonus de statistiques | sans objet |
 
@@ -234,7 +234,7 @@ Le jeu vit par cycles de 3 semaines, chacun porté par une bannière limitée et
 | Rythme | Contenu |
 | --- | --- |
 | Toutes les 3 semaines | Nouvelle bannière limitée (1 ★5, 3 ★4), événement d'histoire de 7 à 10 jours, boutique d'événement |
-| Toutes les 6 semaines | Nouveau Passe Odyssée, nouveaux skins |
+| Toutes les 6 semaines | Nouveau Pass Odyssée, nouveaux skins |
 | Tous les 2 mois | Nouveau chapitre d'histoire, nouveau panthéon ou nouvelle région |
 | Tous les mois | Remise à zéro partielle de la Tour des Titans |
 | Toutes les semaines | Classement d'Arène, défis hebdomadaires |

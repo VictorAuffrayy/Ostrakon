@@ -1,14 +1,15 @@
-// Boutique simulée : Offrande lunaire, Passe Odyssée et packs d'ambroisie. Aucun paiement réel.
+// Boutique simulée : Offrande lunaire, Pass Odyssée et packs d'ambroisie. Aucun paiement réel.
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { MOON_PRICE, PACK_BONUS, PACKS, PASS_PRICE } from '../game/data';
+import { MOON_PRICE, PACK_BONUS, PACKS, PASS_PRICE, PASS_STEP, PASS_TIERS } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { buyMoon, buyPack, buyPass, claimPass, eur, fmt, passClaimable, passLevel } from '../game/logic';
 import { FadeIn, Float, Glow } from '../ui/anim';
 import { DECOR, SHOP } from '../ui/assets';
 import { AmbrosiaIcon } from '../ui/icons';
 import { Backdrop, GoldPlate, Meander, ResourceBar, Shard } from '../ui/kit';
+import { PassTrack } from '../ui/PassTrack';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
 
@@ -80,38 +81,24 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
           </View>
         </LinearGradient>
 
-        {/* Passe Odyssée */}
+        {/* Pass Odyssée */}
         <View style={styles.pass}>
           <Meander height={10} color="#c0663a" />
           <View style={styles.passHead}>
             <Image source={SHOP.navire} resizeMode="contain" style={{ width: 44, height: 44 }} />
-            <Text style={styles.passTitle}>Passe Odyssée</Text>
+            <Text style={styles.passTitle}>Pass Odyssée</Text>
           </View>
-          {(['Gratuit', 'Héroïque'] as const).map((track) => {
-            const heroic = track === 'Héroïque';
-            const claimed = heroic ? state.passHeroic : state.passFree;
-            return (
-              <View key={track} style={styles.track}>
-                <Text style={styles.trackLabel}>{track}</Text>
-                <View style={styles.trackNodes}>
-                  {Array.from({ length: 10 }, (_, i) => {
-                    const reached = i < pl && (!heroic || state.pass);
-                    const got = i < claimed;
-                    return (
-                      <View key={i} style={[styles.reward, heroic && styles.rewardHeroic, reached && styles.rewardReached, got && styles.rewardGot]}>
-                        <Text style={styles.rewardText}>{heroic ? (i === 9 ? 'skin' : '120') : '60'}</Text>
-                        {heroic && !state.pass ? <Text style={styles.lockMini}>🔒</Text> : null}
-                      </View>
-                    );
-                  })}
-                </View>
-              </View>
-            );
-          })}
-          <Text style={styles.passLevel}>Palier {pl}/10 · un palier tous les 2 combats gagnés</Text>
+          <PassTrack
+            level={pl}
+            claimedFree={state.passFree}
+            claimedHeroic={state.passHeroic}
+            heroicOn={state.pass}
+            onClaim={() => apply(claimPass(state))}
+          />
+          <Text style={styles.passLevel}>Palier {pl}/{PASS_TIERS} · 1 palier tous les {PASS_STEP} combats gagnés</Text>
           <View style={styles.passButtons}>
             <Shard
-              title={claimable ? `Récupérer ${fmt(claimable)}` : 'Rien à récupérer'}
+              title={claimable ? `Récupérer (${claimable})` : 'Rien à récupérer'}
               onPress={() => apply(claimPass(state))}
               disabled={!claimable}
               style={{ flex: 1 }}
@@ -171,17 +158,8 @@ const styles = StyleSheet.create({
   day: { width: 17, height: 17, borderRadius: 2, backgroundColor: '#e9e2d4', alignItems: 'center', justifyContent: 'center' },
   dayOn: { backgroundColor: C.gold },
   dayText: { fontSize: 8, fontFamily: F.uiBold, color: '#3a2a1a' },
-  pass: { marginHorizontal: 12, marginTop: 14, backgroundColor: '#f2e6cc', borderRadius: 4, borderWidth: 2, borderColor: '#c9a86a', paddingHorizontal: 8, paddingVertical: 6, gap: 6 },
+  pass: { marginHorizontal: 8, marginTop: 14, backgroundColor: '#f2e6cc', borderRadius: 4, borderWidth: 2, borderColor: '#c9a86a', paddingHorizontal: 6, paddingVertical: 6, gap: 6 },
   passTitle: { fontFamily: F.title, fontSize: 24, color: '#6a3a1a', textAlign: 'center' },
-  track: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  trackLabel: { fontFamily: F.uiBold, fontSize: 13, color: '#6a3a1a', width: 54 },
-  trackNodes: { flex: 1, flexDirection: 'row', gap: 3 },
-  reward: { flex: 1, aspectRatio: 1, borderRadius: 4, backgroundColor: '#cfc0a0', borderWidth: 1.5, borderColor: '#8a6a3a', alignItems: 'center', justifyContent: 'center', opacity: 0.6 },
-  rewardHeroic: { backgroundColor: '#d9a441' },
-  rewardReached: { opacity: 1, borderColor: '#3a2410' },
-  rewardGot: { backgroundColor: '#8aa86a', opacity: 0.7 },
-  rewardText: { fontFamily: F.uiBold, fontSize: 9, color: '#3a2410' },
-  lockMini: { position: 'absolute', top: -6, right: -4, fontSize: 9 },
   passLevel: { fontFamily: F.ui, fontSize: 13, color: '#6a4a2a', textAlign: 'center' },
   passButtons: { flexDirection: 'row', gap: 8 },
   packsTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 18 },

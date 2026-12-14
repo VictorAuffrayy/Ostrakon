@@ -6,7 +6,7 @@ import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from '
 
 import { CHAPTERS, HERO_BY_ID, LEVELS, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { combos, heroRank, fmt, heroPower, setSquad, squadPower, team } from '../game/logic';
+import { combos, heroLevel, heroRank, fmt, heroPower, setSquad, squadPower, team } from '../game/logic';
 import { FadeIn, Float, PopIn } from '../ui/anim';
 import { ARENA, BOSS, ENEMY } from '../ui/assets';
 import { HeroCard } from '../ui/HeroCard';
@@ -86,7 +86,7 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
             const id = picked[i];
             return id ? (
               <PopIn key={id} from={0.7}>
-                <HeroCard hero={HERO_BY_ID[id]} width={slotW} rank={heroRank(state, id)} onPress={() => toggle(id)} />
+                <HeroCard hero={HERO_BY_ID[id]} width={slotW} rank={heroRank(state, id)} level={heroLevel(state, id)} onPress={() => toggle(id)} />
               </PopIn>
             ) : (
               <View key={`empty-${i}`} style={[styles.empty, { width: slotW, height: slotW * 1.35 }]}>
@@ -132,7 +132,7 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
             const on = picked.includes(h.id);
             return (
               <View key={h.id} style={{ opacity: on ? 0.45 : 1 }}>
-                <HeroCard hero={h} width={cardW} showRole={false} rank={heroRank(state, h.id)} onPress={() => toggle(h.id)} />
+                <HeroCard hero={h} width={cardW} showRole={false} rank={heroRank(state, h.id)} level={heroLevel(state, h.id)} onPress={() => toggle(h.id)} />
                 {on ? <View pointerEvents="none" style={styles.check}><Text style={styles.checkText}>✓</Text></View> : null}
               </View>
             );

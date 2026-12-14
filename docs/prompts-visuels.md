@@ -942,7 +942,7 @@ Image format: square 1:1 (1024 × 1024).
 Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
 ```
 
-### 66. Navire (Passe Odyssée)
+### 66. Navire (Pass Odyssée)
 
 Fichier : `app/assets/brut/boutique/navire.png`
 

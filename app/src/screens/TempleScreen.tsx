@@ -6,13 +6,13 @@ import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensi
 
 import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { claimDaily, claimIdle, fmt, IDLE_CAP_MIN, idleLoot, team, teamPower, today } from '../game/logic';
+import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, team, teamPower, today } from '../game/logic';
 import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
 import { ARENA, BRAND, ENEMY, ICON, SHOP } from '../ui/assets';
 import { ZEUS_BANNER } from '../ui/heroImages';
 import { Battle } from '../ui/Battle';
-import { AmbrosiaIcon, CoinIcon, SwordsIcon } from '../ui/icons';
-import { Backdrop, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
+import { AmbrosiaIcon, CoinIcon, IchorIcon, SwordsIcon } from '../ui/icons';
+import { Backdrop, compact, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
 
@@ -78,8 +78,8 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
             <Image source={BRAND.avatar} style={{ width: 34, height: 34 }} />
           </LinearGradient>
           <View style={styles.levelBox}>
-            <Text style={styles.levelText}>Niv. {state.teamLevel}</Text>
-            <View style={styles.xp}><View style={[styles.xpFill, { width: `${(state.teamLevel / 80) * 100}%` }]} /></View>
+            <Text style={styles.levelText}>Niv. {concordCircle(state).level}</Text>
+            <View style={styles.xp}><View style={[styles.xpFill, { width: `${(concordCircle(state).level / 200) * 100}%` }]} /></View>
           </View>
         </View>
         <View style={{ flex: 1 }}>
@@ -146,6 +146,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
               <CoinIcon size={18} /><Text style={styles.lootValue}>{fmt(loot.gold)}</Text>
               <AmbrosiaIcon size={18} /><Text style={styles.lootValue}>{loot.gems}</Text>
               <Image source={ICON.eclats} style={{ width: 18, height: 18 }} /><Text style={styles.lootValue}>{loot.shards}</Text>
+              <IchorIcon size={16} /><Text style={styles.lootValue}>{compact(loot.ichor)}</Text>
             </View>
             <View style={styles.lootBar}>
               <View style={[styles.lootFill, { width: `${(loot.minutes / IDLE_CAP_MIN) * 100}%` }]} />

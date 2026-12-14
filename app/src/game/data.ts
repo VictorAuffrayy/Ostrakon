@@ -84,7 +84,6 @@ export const PITY_SOFT = 74;
 export const PITY_HARD = 90;
 export const ENERGY_MAX = 160;
 export const TRAIN_COST = 20;
-export const TEAM_LEVEL_MAX = 80;
 
 // [prix en euros, ambroisie]
 export const PACKS: [number, number][] = [
@@ -94,7 +93,28 @@ export const PACK_BONUS = [0, 30, 110, 260, 600, 1600];
 export const MOON_PRICE = 4.99;
 export const PASS_PRICE = 9.99;
 
-export const BASE_POWER: Record<Rarity, number> = { 3: 300, 4: 550, 5: 900 };
+// --- Pass Odyssée : 30 paliers, un palier tous les 2 combats d'histoire gagnés ---
+export type PassReward =
+  | { kind: 'gems' | 'gold' | 'shards'; amount: number }
+  | { kind: 'hero'; id: string; amount: number }; // exemplaires d'un héros (pour l'ascension)
+
+export const PASS_TIERS = 30;
+export const PASS_STEP = 2;
+
+/** Récompense de la piste gratuite au palier t (0 à 29). */
+export function passFree(t: number): PassReward {
+  if ((t + 1) % 5 === 0) return { kind: 'gems', amount: 150 };
+  return [{ kind: 'gems', amount: 60 } as const, { kind: 'gold', amount: 2000 + t * 150 } as const, { kind: 'shards', amount: 12 + t } as const][t % 3];
+}
+
+/** Récompense de la piste héroïque : des héros aux paliers 10, 20 et 30 (Zeus en dernier). */
+export function passHeroic(t: number): PassReward {
+  if (t === 29) return { kind: 'hero', id: 'zeus', amount: 1 };
+  if (t === 9) return { kind: 'hero', id: 'athena', amount: 1 };
+  if (t === 19) return { kind: 'hero', id: 'artemis', amount: 1 };
+  if ((t + 1) % 5 === 0) return { kind: 'gems', amount: 300 };
+  return [{ kind: 'gems', amount: 120 } as const, { kind: 'gold', amount: 6000 + t * 300 } as const, { kind: 'shards', amount: 30 + t * 2 } as const][t % 3];
+}
 
 // --- Rangs d'ascension ---
 // Un héros monte de rang en sacrifiant des exemplaires de lui-même (doublons d'invocation),
@@ -107,23 +127,51 @@ export type Rank = {
   stars: number;
   plus: boolean;
   power: number; // puissance de base d'un héros à ce rang
-  cost: { copies: number; gold: number; shards: number } | null; // pour passer au rang suivant
+  cost: { gold: number; shards: number } | null; // pour passer au rang suivant (les exemplaires : copiesFor)
 };
 
 export const RANKS: Rank[] = [
-  { name: 'Commun', color: '#5aa0e8', stars: 3, plus: false, power: 300, cost: { copies: 1, gold: 1500, shards: 10 } },
-  { name: 'Rare', color: '#b07aff', stars: 4, plus: false, power: 550, cost: { copies: 1, gold: 4000, shards: 25 } },
-  { name: 'Élite', color: '#ff5a4a', stars: 5, plus: false, power: 690, cost: { copies: 1, gold: 8000, shards: 45 } },
-  { name: 'Élite+', color: '#ff5a4a', stars: 5, plus: true, power: 800, cost: { copies: 2, gold: 15000, shards: 80 } },
-  { name: 'Légendaire', color: '#e4e9f0', stars: 5, plus: false, power: 900, cost: { copies: 1, gold: 25000, shards: 120 } },
-  { name: 'Légendaire+', color: '#e4e9f0', stars: 5, plus: true, power: 1080, cost: { copies: 2, gold: 40000, shards: 180 } },
-  { name: 'Mythique', color: '#ff9ae6', stars: 5, plus: false, power: 1350, cost: { copies: 2, gold: 60000, shards: 260 } },
-  { name: 'Mythique+', color: '#ff9ae6', stars: 5, plus: true, power: 1650, cost: { copies: 3, gold: 90000, shards: 400 } },
+  { name: 'Commun', color: '#5aa0e8', stars: 3, plus: false, power: 300, cost: { gold: 1500, shards: 10 } },
+  { name: 'Rare', color: '#b07aff', stars: 4, plus: false, power: 550, cost: { gold: 4000, shards: 25 } },
+  { name: 'Élite', color: '#ff5a4a', stars: 5, plus: false, power: 690, cost: { gold: 9000, shards: 45 } },
+  { name: 'Élite+', color: '#ff5a4a', stars: 5, plus: true, power: 800, cost: { gold: 18000, shards: 80 } },
+  { name: 'Légendaire', color: '#e4e9f0', stars: 5, plus: false, power: 900, cost: { gold: 30000, shards: 130 } },
+  { name: 'Légendaire+', color: '#e4e9f0', stars: 5, plus: true, power: 1080, cost: { gold: 50000, shards: 200 } },
+  { name: 'Mythique', color: '#ff9ae6', stars: 5, plus: false, power: 1350, cost: { gold: 80000, shards: 300 } },
+  { name: 'Mythique+', color: '#ff9ae6', stars: 5, plus: true, power: 1650, cost: { gold: 130000, shards: 480 } },
   { name: 'Divin', color: '#fff0b0', stars: 5, plus: false, power: 2100, cost: null },
 ];
 
 export const BASE_RANK: Record<Rarity, number> = { 3: 0, 4: 1, 5: 4 };
 export const MAX_RANK: Record<Rarity, number> = { 3: 3, 4: 5, 5: 8 };
+
+/**
+ * Exemplaires demandés pour la n-ième ascension d'un héros (n = 0 pour la première) :
+ * 2, puis 3, puis 4… et la toute dernière marche en coûte 2 de plus.
+ */
+export const copiesFor = (n: number, last: boolean) => 2 + n + (last ? 2 : 0);
+
+/**
+ * Chaque rang se débloque en avançant dans l'histoire : index du niveau à avoir gagné
+ * (progress ≥ valeur). Le Prologue fait 5 niveaux, puis 10 par chapitre.
+ */
+export const RANK_UNLOCK: number[] = [0, 0, 5, 15, 20, 25, 35, 45, 55];
+
+/** Plafond de niveau d'un héros selon son rang. */
+export const LEVEL_CAP: number[] = [20, 40, 60, 80, 100, 120, 140, 160, 200];
+
+/** Coût pour passer du niveau `lvl` à `lvl + 1` ; une percée tous les 10 niveaux demande des éclats. */
+export function levelCost(lvl: number) {
+  return {
+    gold: Math.round((12 * Math.pow(lvl, 1.5)) / 10) * 10,
+    ichor: Math.round((8 * Math.pow(lvl, 1.45)) / 5) * 5,
+    shards: lvl % 10 === 0 ? 3 + (lvl / 10) * 2 : 0,
+  };
+}
+
+/** Le Cercle de Concorde (partage de niveau) s'ouvre à la fin du Chapitre 1. */
+export const CONCORD_UNLOCK = 15;
+export const CONCORD_SIZE = 5;
 
 export type Chapter = {
   label: string;

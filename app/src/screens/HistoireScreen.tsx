@@ -2,20 +2,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, ENERGY_MAX, LEVELS, TRAIN_COST } from '../game/data';
+import { CHAPTERS, CONCORD_UNLOCK, ENERGY_MAX, LEVELS, RANK_UNLOCK, RANKS, TRAIN_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { fmt, team, teamPower, train } from '../game/logic';
+import { concordCircle, fmt, team, teamPower, train, trainGain } from '../game/logic';
 import { Float, Pulse } from '../ui/anim';
 import { DECOR, ISLAND } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
-import { EnergyIcon, LockIcon, SwordsIcon } from '../ui/icons';
-import { Backdrop, GoldPlate, Meander, ResourcePill, Shard, StoneSquare, tap } from '../ui/kit';
+import { EnergyIcon, IchorIcon, LockIcon, SwordsIcon } from '../ui/icons';
+import { Backdrop, compact, GoldPlate, Meander, ResourcePill, Shard, StoneSquare, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
 
 /** Île flottante d'un chapitre (illustration générée), grisée tant qu'elle est verrouillée. */
 function Island({ index, dim }: { index: number; dim: boolean }) {
   return <Image source={ISLAND[index]} resizeMode="contain" style={{ width: 200, height: 170, opacity: dim ? 0.5 : 1 }} />;
+}
+
+/** Ce que l'on débloque en finissant les étapes [from, to) : rangs d'ascension, Cercle de Concorde. */
+function chapterUnlocks(from: number, to: number) {
+  const out: string[] = [];
+  RANK_UNLOCK.forEach((v, r) => { if (v > from && v <= to) out.push(`rang ${RANKS[r].name}`); });
+  if (CONCORD_UNLOCK > from && CONCORD_UNLOCK <= to) out.push('Cercle de Concorde');
+  return out;
 }
 
 export function HistoireScreen({ go, open, topInset }: ScreenProps) {
@@ -49,7 +57,7 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
             </Pressable>
           ))}
           <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Puissance</Text><Text style={styles.statValue}>⚔ {fmt(power)}</Text></View>
-          <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Niv. d'équipe</Text><Text style={styles.statValue}>{state.teamLevel}/80</Text></View>
+          <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Concorde</Text><Text style={styles.statValue}>Niv. {concordCircle(state).level}</Text></View>
         </View>
       </View>
 
@@ -81,6 +89,11 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
                   <Text style={styles.islandSub} numberOfLines={1}>
                     {locked ? 'Verrouillé' : done ? `Complété · ${starsTotal}/${c.levels * 3} ★` : `${c.title} · ${cleared}/${c.levels}`}
                   </Text>
+                  {chapterUnlocks(first, first + c.levels).length ? (
+                    <Text style={[styles.unlocks, done && { opacity: 0.6 }]} numberOfLines={2}>
+                      {done ? '✓ ' : '🔓 '}{chapterUnlocks(first, first + c.levels).join(' · ')}
+                    </Text>
+                  ) : null}
                 </View>
               </Pressable>
               {isCurrent && !locked ? (
@@ -126,7 +139,8 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
             <View style={{ alignItems: 'center' }}>
               <Text style={styles.trainText}>S'entraîner</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <EnergyIcon size={16} /><Text style={styles.trainCost}> {TRAIN_COST}</Text>
+                <EnergyIcon size={16} /><Text style={styles.trainCost}> {TRAIN_COST} ➜ </Text>
+                <IchorIcon size={15} /><Text style={styles.trainCost}> {compact(trainGain(state))}</Text>
               </View>
             </View>
           </Shard>
@@ -170,6 +184,7 @@ const styles = StyleSheet.create({
   need: { fontFamily: F.uiBold, fontSize: 14, backgroundColor: '#efe8da', paddingHorizontal: 8, borderRadius: 3, marginTop: 2 },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   train: { flex: 1, minHeight: 56 },
+  unlocks: { fontFamily: F.uiBold, fontSize: 11, color: '#7a3a8a', textAlign: 'center', marginTop: 1 },
   trainText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
   trainCost: { fontFamily: F.uiBold, fontSize: 13, color: '#ffe8c8' },
 });

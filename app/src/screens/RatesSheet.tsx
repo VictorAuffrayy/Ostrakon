@@ -1,7 +1,7 @@
 // Taux affichés (exigence Apple et Google), historique des tirages et outils de test.
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { HERO_BY_ID, PACK_BONUS, PACKS, PULL_COST, RARITY_COLOR, TEAM_LEVEL_MAX } from '../game/data';
+import { HERO_BY_ID, PACK_BONUS, PACKS, PULL_COST, RARITY_COLOR } from '../game/data';
 import { resetState, useGame } from '../game/GameProvider';
 import { eur, fmt, nextDay } from '../game/logic';
 import { Meander, ScreenTitle, Shard, tap } from '../ui/kit';
@@ -66,7 +66,7 @@ export function RatesSheet({ onClose, topInset }: { onClose: () => void; topInse
         <View style={styles.tools}>
           <Shard title="Jour suivant" onPress={() => { setState(nextDay(state)); showToast('Un jour a passé : énergie rechargée.'); }} />
           <Shard title="+10 000 ambroisie" onPress={() => { setState({ ...state, gems: state.gems + 10000 }); showToast('+10 000 ambroisie'); }} />
-          <Shard title="+10 niveaux" onPress={() => { const lvl = Math.min(TEAM_LEVEL_MAX, state.teamLevel + 10); setState({ ...state, teamLevel: lvl }); showToast(`Niveau d'équipe ${lvl}`); }} />
+          <Shard title="+50 000 or et ichor" onPress={() => { setState({ ...state, gold: state.gold + 50000, ichor: state.ichor + 50000, shards: state.shards + 100 }); showToast('+50 000 or · +50 000 ichor · +100 éclats'); }} />
           <Shard title="Réinitialiser" color="#7a2a1a" onPress={() => { setState(resetState()); showToast('Partie réinitialisée.'); onClose(); }} />
         </View>
       </ScrollView>

@@ -69,8 +69,8 @@ export function RankStars({ rank, size }: { rank: number; size: number }) {
   );
 }
 
-export function HeroCard({ hero, width, rank, canUp, locked, isNew, onPress, showRole = true }: {
-  hero: Hero; width: number; rank?: number; canUp?: boolean; locked?: boolean; isNew?: boolean;
+export function HeroCard({ hero, width, rank, level, canUp, locked, isNew, onPress, showRole = true }: {
+  hero: Hero; width: number; rank?: number; level?: number; canUp?: boolean; locked?: boolean; isNew?: boolean;
   onPress?: () => void; showRole?: boolean;
 }) {
   const r = rank ?? BASE_RANK[hero.rarity];
@@ -99,6 +99,11 @@ export function HeroCard({ hero, width, rank, canUp, locked, isNew, onPress, sho
         {locked ? <View style={styles.locked}><LockIcon size={width * 0.28} /></View> : null}
       </View>
       <Image source={FRAME_IMG[tier]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width, height }} />
+      {level != null && !locked ? (
+        <View style={[styles.level, { top: height * (wt + 0.025), right: width * (1 - wr + 0.03) }]}>
+          <Text style={[styles.levelText, { fontSize: Math.max(9, width * 0.1) }]}>Nv {level}</Text>
+        </View>
+      ) : null}
       {!locked ? (
         <View style={[styles.starsRow, { top: height * wb - starSize * 1.05 }]}>
           <RankStars rank={r} size={starSize} />
@@ -139,6 +144,8 @@ const styles = StyleSheet.create({
   name: { fontFamily: F.uiBold, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
   role: { fontFamily: F.ui },
   medal: { position: 'absolute' },
+  level: { position: 'absolute', backgroundColor: 'rgba(20,8,10,0.78)', borderRadius: 6, borderWidth: 1, borderColor: '#e7c27a', paddingHorizontal: 4 },
+  levelText: { fontFamily: F.uiBold, color: '#fff3d0' },
   badge: { position: 'absolute', backgroundColor: '#3aa04a', borderWidth: 1.5, borderColor: '#f6d98a', alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: F.uiBold, color: '#fff' },
   newTag: { position: 'absolute', top: 6, right: -4, backgroundColor: C.gold, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, transform: [{ rotate: '35deg' }] },

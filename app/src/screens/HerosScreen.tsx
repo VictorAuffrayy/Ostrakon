@@ -4,11 +4,12 @@ import { FlatList, Image, ScrollView, StyleSheet, Text, useWindowDimensions, Vie
 
 import { PANTHEON_IDS, PANTHEONS, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { canAscend, fmt, heroRank } from '../game/logic';
+import { canAscend, fmt, heroLevel, heroRank } from '../game/logic';
+import { IchorIcon } from '../ui/icons';
 import { ICON } from '../ui/assets';
 import { FadeIn } from '../ui/anim';
 import { HeroCard } from '../ui/HeroCard';
-import { Meander, ScreenTitle, Shard, StoneSquare } from '../ui/kit';
+import { compact, Meander, ScreenTitle, Shard, StoneSquare } from '../ui/kit';
 import { C, F } from '../ui/theme';
 import { ScreenProps } from './nav';
 
@@ -38,6 +39,8 @@ export function HerosScreen({ go, open, topInset }: ScreenProps) {
           <View style={styles.shards}>
             <Image source={ICON.eclats} style={{ width: 22, height: 22 }} />
             <Text style={styles.shardsText}>{fmt(state.shards ?? 0)}</Text>
+            <IchorIcon size={18} />
+            <Text style={styles.shardsText}>{compact(state.ichor ?? 0)}</Text>
           </View>
         </View>
         <Meander height={12} color="#c0663a" />
@@ -63,6 +66,7 @@ export function HerosScreen({ go, open, topInset }: ScreenProps) {
             width={cardW}
             locked={!state.owned[item.id]}
             rank={state.owned[item.id] ? heroRank(state, item.id) : undefined}
+            level={state.owned[item.id] ? heroLevel(state, item.id) : undefined}
             canUp={canAscend(state, item.id)}
             onPress={() => (state.owned[item.id] ? open({ kind: 'hero', id: item.id }) : showToast('Pas encore invoqué.'))}
           />
