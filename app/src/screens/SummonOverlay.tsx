@@ -1,45 +1,32 @@
 // Animation d'invocation : autel → constellation → révélations (★5 et nouveaux ★4) → récapitulatif ×10.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { RARITY_COLOR } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { awakening, PullResult } from '../game/logic';
+import { DECOR, SUMMON } from '../ui/assets';
 import { HeroCard } from '../ui/HeroCard';
 import { Laurel } from '../ui/icons';
-import { Shard, Stars, tap } from '../ui/kit';
+import { Backdrop, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 
 type Step = 'altar' | 'stars' | { reveal: PullResult } | 'recap';
 
-const STAR_POINTS: [number, number][] = [[60, 200], [100, 120], [150, 150], [190, 80], [240, 130], [210, 210], [150, 240]];
-
-function Altar({ color }: { color: string }) {
-  return (
-    <Svg width={260} height={260} viewBox="0 0 300 300">
-      <Ellipse cx="150" cy="262" rx="110" ry="14" fill="#000" opacity="0.5" />
-      <Path d="M80 200h140l-12 60H92Z" fill="#cfc6b6" />
-      <Rect x="70" y="188" width="160" height="14" rx="3" fill="#e9e2d4" />
-      <Path d="M100 190q50 30 100 0Z" fill="#a8652a" />
-      <Path d="M150 70c22 40 36 64 26 92-6 18-46 18-52 0-10-28 4-52 26-92Z" fill={color} opacity="0.85" />
-      <Path d="M150 110c10 22 16 34 11 48-3 9-19 9-22 0-5-14 1-26 11-48Z" fill="#fff" opacity="0.85" />
-    </Svg>
-  );
+/** Autel de l'offrande (illustration générée). */
+function Altar() {
+  return <Image source={SUMMON.autel} resizeMode="contain" style={{ width: 240, height: 240 }} />;
 }
 
+/** Constellation : dorée pour un ★5, teintée à la couleur de la rareté sinon. */
 function Constellation({ color, big }: { color: string; big: boolean }) {
   return (
-    <Svg width={280} height={280} viewBox="0 0 300 300">
-      <Path d={'M' + STAR_POINTS.map((p) => p.join(' ')).join('L')} fill="none" stroke={color} strokeWidth="2" />
-      {STAR_POINTS.map(([x, y], i) => (
-        <Circle key={i} cx={x} cy={y} r={big ? 7 : 5} fill={color} />
-      ))}
-      {STAR_POINTS.map(([x, y], i) => (
-        <Circle key={'w' + i} cx={x} cy={y} r={2.5} fill="#fff" />
-      ))}
-    </Svg>
+    <Image
+      source={SUMMON.constellation}
+      resizeMode="contain"
+      style={{ width: 260, height: 300, tintColor: big ? undefined : color }}
+    />
   );
 }
 
@@ -47,7 +34,7 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
   results: PullResult[]; onClose: () => void; onOpenHero: (id: string) => void;
 }) {
   const { state } = useGame();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const top = Math.max(...results.map((r) => r.hero.rarity)) as 3 | 4 | 5;
   const steps = useMemo<Step[]>(() => {
     const reveals = results.filter((r) => r.hero.rarity === 5 || (r.isNew && r.hero.rarity === 4) || results.length === 1);
@@ -82,7 +69,8 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
 
   return (
     <Pressable style={StyleSheet.absoluteFill} onPress={() => (step === 'altar' || step === 'stars' ? null : next())}>
-      <LinearGradient colors={['#0b0614', '#2a0c15', '#1a0609']} style={StyleSheet.absoluteFill} />
+      <Backdrop source={DECOR.invocation} width={width} height={height} />
+      <LinearGradient colors={['rgba(11,6,20,0.35)', 'rgba(26,6,9,0.55)', 'rgba(26,6,9,0.85)']} style={StyleSheet.absoluteFill} />
       <View style={[styles.glow, { backgroundColor: glow, opacity: 0.18 }]} />
       {step !== 'recap' && results.length > 1 ? (
         <Shard title="Passer ›" onPress={skip} style={styles.skip} textStyle={{ fontSize: 15 }} />
@@ -90,7 +78,7 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
       <Animated.View style={[styles.center, { opacity: fade }]}>
         {step === 'altar' ? (
           <>
-            <Altar color={RARITY_COLOR[top]} />
+            <Altar />
             <Text style={styles.hint}>L'offrande est déposée sur l'autel…</Text>
           </>
         ) : step === 'stars' ? (
@@ -117,7 +105,12 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
         ) : (
           <>
             <Stars n={step.reveal.hero.rarity} size={28} color={RARITY_COLOR[step.reveal.hero.rarity]} />
-            <View style={{ marginVertical: 14 }}>
+            <View style={{ marginVertical: 14, alignItems: 'center', justifyContent: 'center' }}>
+              <Image
+                source={SUMMON.eclat}
+                resizeMode="contain"
+                style={[styles.burst, step.reveal.hero.rarity === 5 ? null : { tintColor: RARITY_COLOR[step.reveal.hero.rarity], opacity: 0.6 }]}
+              />
               <HeroCard
                 hero={step.reveal.hero}
                 width={Math.min(200, width * 0.5)}
@@ -137,6 +130,7 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
 }
 
 const styles = StyleSheet.create({
+  burst: { position: 'absolute', width: 460, height: 460 },
   glow: { position: 'absolute', alignSelf: 'center', top: '20%', width: 420, height: 420, borderRadius: 210 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   skip: { position: 'absolute', top: 60, right: 16, zIndex: 2 },

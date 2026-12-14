@@ -1,54 +1,17 @@
 // Écran d'accueil : le héros favori devant le temple, au crépuscule.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { CHAPTERS, ENERGY_MAX, HERO_BY_ID, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { claimDaily, dailyGift, favoriteHero, today } from '../game/logic';
+import { BRAND, DECOR } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
 import { AmbrosiaIcon, HelmetIcon } from '../ui/icons';
-import { BronzeMedal, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
+import { Backdrop, BronzeMedal, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
-
-/** Décor : ciel du soir, constellations, temple dorique, cyprès et stèles. */
-function Scenery({ width, height }: { width: number; height: number }) {
-  return (
-    <Svg width={width} height={height} viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice" style={StyleSheet.absoluteFill}>
-      {[[250, 120], [290, 90], [330, 130], [300, 170], [360, 200]].map(([x, y], i) => (
-        <Circle key={i} cx={x} cy={y} r="2.4" fill="#fff6d0" opacity="0.9" />
-      ))}
-      <Path d="M250 120 290 90 330 130 300 170 360 200" stroke="#fff6d0" strokeWidth="0.8" opacity="0.6" fill="none" />
-      <Circle cx="310" cy="300" r="150" fill="none" stroke="rgba(255,220,180,0.18)" strokeWidth="18" />
-      <Path d="M0 420 Q120 380 220 410 T400 400 V700 H0Z" fill="#8a5a6a" opacity="0.5" />
-      <G>
-        <Path d="M-10 160 150 95 300 160Z" fill="#e9e2d4" />
-        <Rect x="-10" y="160" width="300" height="22" fill="#d6cdbc" />
-        <Rect x="-10" y="182" width="300" height="10" fill="#bfb4a0" />
-        {[0, 60, 120, 180, 240].map((x) => (
-          <G key={x}>
-            <Rect x={x} y="192" width="34" height="250" fill="#e9e2d4" />
-            {[6, 14, 22].map((dx) => <Rect key={dx} x={x + dx} y="196" width="2" height="244" fill="#cfc6b6" />)}
-          </G>
-        ))}
-        <Rect x="-20" y="440" width="330" height="16" fill="#d6cdbc" />
-        <Rect x="-30" y="456" width="350" height="16" fill="#c9bfae" />
-        <Rect x="-40" y="472" width="370" height="16" fill="#bdb29f" />
-      </G>
-      <Path d="M330 470 c-6-60 4-120 10-150 6 30 16 90 10 150Z" fill="#3e5a2a" />
-      <Path d="M365 480 c-5-50 3-100 8-125 5 25 13 75 8 125Z" fill="#4a6a32" />
-      <Path d="M300 490 h50 v-70 q-25-20-50 0Z" fill="#cfc6b6" />
-      <Rect x="0" y="488" width="400" height="212" fill="#d9c8a6" />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <Path key={i} d={`M${i * 80 - 20} 700 L${i * 80 + 30} 488`} stroke="#c2b08c" strokeWidth="1.5" />
-      ))}
-      <Path d="M0 560 H400 M0 620 H400" stroke="#c2b08c" strokeWidth="1.5" />
-      <Ellipse cx="60" cy="640" rx="70" ry="22" fill="#5a7a3a" opacity="0.6" />
-    </Svg>
-  );
-}
 
 export function TempleScreen({ go, open, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
@@ -63,13 +26,12 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <LinearGradient colors={['#5a4a8a', '#b87a8a', '#f0b88a']} locations={[0, 0.45, 0.7]} style={StyleSheet.absoluteFill} />
-      <Scenery width={width} height={height} />
+      <Backdrop source={DECOR.temple} width={width} height={height} />
 
       <View style={[styles.top, { paddingTop: topInset + 6 }]}>
         <View style={styles.profile}>
           <LinearGradient colors={['#f0e8da', '#c9bfae']} style={styles.avatar}>
-            <View style={styles.avatarIn}><HelmetIcon size={28} /></View>
+            <Image source={BRAND.avatar} style={{ width: 40, height: 40 }} />
           </LinearGradient>
           <View style={styles.levelBox}>
             <Text style={styles.levelText}>Niv. {state.teamLevel}</Text>

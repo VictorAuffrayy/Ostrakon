@@ -1,12 +1,12 @@
 // Fiche d'un héros : illustration dans un cadre à méandres, stèle de marbre en dessous.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { HERO_BY_ID, PANTHEONS, RARITY_COLOR } from '../game/data';
+import { HERO_BY_ID, PANTHEONS, RARITY_COLOR, Role } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { awakening, fmt, heroPower } from '../game/logic';
+import { SKILL } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
 import { PantheonMedal } from '../ui/icons';
 import { GoldPlate, MarbleChip, Meander, Stars, tap } from '../ui/kit';
@@ -22,15 +22,11 @@ const SKILLS: Record<string, [string, string][]> = {
   Oracle: [['Frappe', 'Dégâts légers.'], ['Présage', "Renforce l'attaque d'un allié."], ['Ultime', "Donne un tour d'avance à l'équipe."]],
 };
 
-function SkillIcon({ i, color }: { i: number; color: string }) {
-  const d = ['M14 34 34 14M28 12h8v8', 'M24 10c6 8 10 12 8 18-2 5-14 5-16 0-2-6 2-10 8-18Z', 'M24 8l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z'][i];
-  return (
-    <Svg width={64} height={64} viewBox="0 0 48 48">
-      <Circle cx="24" cy="24" r="23" fill="#b8743a" />
-      <Circle cx="24" cy="24" r="19" fill="#5a1a10" stroke="#f0c890" strokeWidth="1.5" />
-      <Path d={d} stroke={color} strokeWidth="3" fill={i === 0 ? 'none' : color} strokeLinecap="round" />
-    </Svg>
-  );
+const ROLE_KEY: Record<Role, string> = { Attaquant: 'att', 'Fléau': 'fle', Gardien: 'gar', Soigneur: 'soi', Oracle: 'ora' };
+
+/** Icône de la i-ème compétence du rôle (illustrations générées, 3 par rôle). */
+function SkillIcon({ role, i }: { role: Role; i: number }) {
+  return <Image source={SKILL[ROLE_KEY[role]][i]} resizeMode="contain" style={{ width: 64, height: 64 }} />;
 }
 
 export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () => void; onPlace: () => void }) {
@@ -47,7 +43,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
         <View style={{ height: width * 0.95 }}>
           <LinearGradient colors={['#8a2a1a', '#c0663a', '#6a1a10']} style={StyleSheet.absoluteFill} />
           <View style={styles.frame}>
-            <HeroArt hero={hero} width="100%" height="100%" />
+            <HeroArt hero={hero} width="100%" height="100%" fit="full" />
           </View>
           <Meander height={14} color="#c0663a" bg="#3a1018" style={styles.frameTop} />
         </View>
@@ -75,7 +71,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
               <View style={styles.skills}>
                 {skills.map(([name, desc], i) => (
                   <View key={name} style={styles.skill}>
-                    <SkillIcon i={i} color={RARITY_COLOR[hero.rarity] === C.gold ? '#ffd56a' : '#ffb070'} />
+                    <SkillIcon role={hero.role} i={i} />
                     <Text style={styles.skillName}>{name}</Text>
                     <Text style={styles.skillDesc}>{desc}</Text>
                   </View>

@@ -1,1 +1,4 @@
 .DS_Store
+
+# Originaux Gemini (lourds) : seules les versions optimisées de app/assets sont suivies.
+app/assets/brut/

@@ -2,12 +2,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { ReactNode, useId } from 'react';
-import { Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Image, ImageSourcePropType, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Defs, Path, Pattern, Polygon, Rect } from 'react-native-svg';
 
 import { fmt } from '../game/logic';
 import { AmbrosiaIcon, ChevronLeft, CoinIcon, EnergyIcon, Laurel } from './icons';
 import { C, F, FILL, textShadow } from './theme';
+
+/** Illustration de fond qui couvre la zone donnée (taille explicite : fiable aussi sur le web). */
+export function Backdrop({ source, width, height, top = 0 }: { source: ImageSourcePropType; width: number; height: number; top?: number }) {
+  return <Image source={source} resizeMode="cover" style={{ position: 'absolute', top, left: 0, width, height }} />;
+}
 
 export const tap = () => {
   if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});

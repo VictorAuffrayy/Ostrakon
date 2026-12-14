@@ -1,80 +1,25 @@
 // Carte de l'Axis : une île flottante par chapitre, de la Grèce (en bas) au Néant (en haut).
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, chapterColor, ENERGY_MAX, LEVELS, TRAIN_COST } from '../game/data';
+import { CHAPTERS, ENERGY_MAX, LEVELS, TRAIN_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { fight, fmt, team, teamPower, train } from '../game/logic';
+import { DECOR, ISLAND } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
 import { EnergyIcon, LockIcon, SwordsIcon } from '../ui/icons';
-import { GoldPlate, Meander, ResourcePill, Shard, StoneSquare, tap } from '../ui/kit';
+import { Backdrop, GoldPlate, Meander, ResourcePill, Shard, StoneSquare, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
 
-function Landmark({ p }: { p: string }) {
-  switch (p) {
-    case 'gr': return (
-      <G>
-        <Path d="M40 40 70 26 100 40Z" fill="#efe8da" />
-        {[44, 56, 68, 80, 92].map((x) => <Rect key={x} x={x - 3} y="41" width="5" height="22" fill="#e9e2d4" />)}
-        <Rect x="38" y="62" width="64" height="5" fill="#cfc6b6" />
-      </G>
-    );
-    case 'eg': return (
-      <G>
-        <Path d="M40 66 68 24 96 66Z" fill="#e2b866" /><Path d="M68 24 96 66H76Z" fill="#c4964a" />
-        <Path d="M88 66 102 46 116 66Z" fill="#d6ac5c" />
-      </G>
-    );
-    case 'no': return (
-      <G>
-        <Path d="M36 66 64 22 92 66Z" fill="#dfe8f0" /><Path d="M64 22 74 38 64 34 56 40Z" fill="#fff" />
-        <Path d="M96 66V50l-6-4 8-10 4 6 6-2-2 8 4 18Z" fill="#2a2f3a" />
-      </G>
-    );
-    case 'ch': return (
-      <G fill="#7a3a2a">
-        <Path d="M50 40h40l6-6H44Z" fill="#3a4a3a" /><Rect x="56" y="40" width="28" height="12" />
-        <Path d="M46 54h48l6-6H40Z" fill="#3a4a3a" /><Rect x="52" y="54" width="36" height="12" />
-      </G>
-    );
-    case 'jp': return (
-      <G fill="#b8402f">
-        <Rect x="50" y="26" width="44" height="6" rx="2" /><Rect x="54" y="36" width="36" height="4" />
-        <Rect x="56" y="30" width="5" height="36" /><Rect x="83" y="30" width="5" height="36" />
-      </G>
-    );
-    case 'ce': return (
-      <G fill="#9a9a8a">
-        <Rect x="48" y="34" width="10" height="32" /><Rect x="82" y="34" width="10" height="32" />
-        <Rect x="44" y="28" width="52" height="8" rx="2" /><Rect x="64" y="44" width="10" height="22" />
-      </G>
-    );
-    default: return (
-      <G>
-        <Circle cx="70" cy="44" r="20" fill="#1a0a2a" /><Circle cx="70" cy="44" r="12" fill="none" stroke="#9a6ad0" strokeWidth="2" />
-        <Circle cx="70" cy="44" r="5" fill="#000" />
-      </G>
-    );
-  }
-}
-
-function Island({ color, p, dim }: { color: string; p: string; dim: boolean }) {
-  return (
-    <Svg width={170} height={120} viewBox="0 0 140 100" opacity={dim ? 0.55 : 1}>
-      <Path d="M10 66 Q70 56 130 66 L112 80 96 98 78 86 64 100 50 84 30 90Z" fill="#8a6a4a" />
-      <Path d="M30 80 50 84 64 100 78 86 96 98 112 80" fill="#6a4a30" />
-      <Ellipse cx="70" cy="66" rx="62" ry="12" fill={dim ? '#8a8a8a' : color} />
-      <Ellipse cx="70" cy="64" rx="56" ry="9" fill="#ffffff" opacity="0.18" />
-      <Landmark p={p} />
-    </Svg>
-  );
+/** Île flottante d'un chapitre (illustration générée), grisée tant qu'elle est verrouillée. */
+function Island({ index, dim }: { index: number; dim: boolean }) {
+  return <Image source={ISLAND[index]} resizeMode="contain" style={{ width: 190, height: 170, opacity: dim ? 0.45 : 1 }} />;
 }
 
 export function HistoireScreen({ go, open, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
+  const { width, height } = useWindowDimensions();
   const scroll = useRef<ScrollViewInstance>(null);
   const current = Math.min(state.progress, LEVELS.length - 1);
   const [selected, setSelected] = useState(current);
@@ -92,7 +37,7 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <LinearGradient colors={['#6a8aa8', '#9ab8cf', '#c9dbe6']} style={StyleSheet.absoluteFill} />
+      <Backdrop source={DECOR.axis} width={width} height={height} />
       <View style={[styles.header, { paddingTop: topInset + 4 }]}>
         <View style={styles.titleRow}>
           <StoneSquare onPress={() => go('temple')} color="#e9e2d4" />
@@ -129,7 +74,7 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
                 onPress={() => { tap(); setSelected(Math.min(state.progress, levels[levels.length - 1].i)); }}
                 style={{ alignItems: 'center' }}
               >
-                <Island color={chapterColor(c)} p={c.pantheon} dim={locked} />
+                <Island index={ci} dim={locked} />
                 {locked ? <View style={styles.lock}><LockIcon size={30} color="#f2f2f2" /></View> : null}
                 <Text style={styles.islandName}>{c.pantheon === 'all' ? 'Le Néant' : `${c.label}`}</Text>
                 <Text style={styles.islandSub}>

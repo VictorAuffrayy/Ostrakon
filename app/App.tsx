@@ -7,7 +7,7 @@ import {
 import { Cinzel_700Bold, Cinzel_900Black, useFonts as useCinzel } from '@expo-google-fonts/cinzel';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GameProvider, useGame } from './src/game/GameProvider';
@@ -67,7 +67,14 @@ function Game() {
 export default function App() {
   const [cinzel] = useCinzel({ Cinzel_700Bold, Cinzel_900Black });
   const [barlow] = useBarlow({ BarlowSemiCondensed_500Medium, BarlowSemiCondensed_600SemiBold, BarlowSemiCondensed_700Bold });
-  if (!cinzel || !barlow) return <View style={styles.root} />;
+  // Pendant le chargement des polices : l'illustration de démarrage.
+  if (!cinzel || !barlow) {
+    return (
+      <View style={styles.root}>
+        <Image source={require('./assets/identite/splash.jpg')} resizeMode="cover" style={{ flex: 1, width: '100%' }} />
+      </View>
+    );
+  }
   return (
     <SafeAreaProvider>
       <GameProvider>

@@ -1,21 +1,21 @@
-// Combat résolu par la puissance (en attendant le vrai tour par tour) :
-// la barre de vie du boss fond, puis victoire ou défaite.
+// Combat résolu par la puissance (en attendant le vrai tour par tour) : dans l'arène
+// du chapitre, la barre de vie de l'adversaire fond, puis victoire ou défaite.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, chapterColor, LEVELS } from '../game/data';
+import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { FightResult, fmt, team } from '../game/logic';
+import { ARENA, BOSS, ENEMY } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
-import { Meander, Stars } from '../ui/kit';
+import { Backdrop, Meander, Stars } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 
-// Silhouettes provisoires des boss, en attendant les illustrations.
-const BOSS_GLYPH = ['🌫️', '🐉', '🐍', '🐺', '🐂', '🐉', '👁️', '🌑'];
 
 export function FightOverlay({ result, onClose }: { result: FightResult; onClose: () => void }) {
   const { state } = useGame();
+  const { width, height } = useWindowDimensions();
   const L = LEVELS[result.level];
   const chapter = CHAPTERS[L.chapter];
   const hp = useRef(new Animated.Value(1)).current;
@@ -36,12 +36,15 @@ export function FightOverlay({ result, onClose }: { result: FightResult; onClose
     Animated.timing(hp, { toValue: endHp, duration: 1600, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setDone(true));
   }, []);
 
-  const color = chapterColor(chapter);
+  const arena = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
+  // Le Néant n'a pas de sbire propre : ses niveaux mêlent les ennemis des six mondes.
+  const foe = L.boss ? BOSS[L.chapter] : chapter.pantheon === 'all' ? Object.values(ENEMY)[result.level % 6] : ENEMY[chapter.pantheon];
   const crit = Math.round(result.power * 0.35);
 
   return (
     <Pressable style={StyleSheet.absoluteFill} onPress={() => done && onClose()}>
-      <LinearGradient colors={['#0e1a2a', color, '#e9e2d4']} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      <Backdrop source={arena} width={width} height={height} />
+      <LinearGradient colors={['rgba(14,26,42,0.55)', 'transparent', 'rgba(14,10,8,0.6)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.top}>
         <View style={styles.bossBox}>
           <Meander height={8} color="#5a2a12" />
@@ -56,7 +59,7 @@ export function FightOverlay({ result, onClose }: { result: FightResult; onClose
 
       <View style={styles.boss}>
         <Animated.View style={{ transform: [{ translateX: hit.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) }] }}>
-          <Text style={styles.bossGlyph}>{L.boss ? BOSS_GLYPH[L.chapter] : '👹'}</Text>
+          <Image source={foe} resizeMode="contain" style={L.boss ? styles.bossImg : styles.foeImg} />
         </Animated.View>
         {!done ? (
           <Animated.Text style={[styles.dmg, { opacity: hit }]}>CRITIQUE ! −{fmt(crit)}</Animated.Text>
@@ -104,11 +107,12 @@ const styles = StyleSheet.create({
   hpFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: C.hp },
   hpText: { fontFamily: F.uiBold, fontSize: 13, color: '#fff', textAlign: 'center', ...textShadow },
   boss: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  bossGlyph: { fontSize: 150 },
+  bossImg: { width: 300, height: 300 },
+  foeImg: { width: 220, height: 220 },
   dmg: { position: 'absolute', left: 30, top: 40, fontFamily: F.uiBold, fontSize: 32, color: '#ffb02a', ...textShadow, transform: [{ rotate: '-8deg' }] },
   team: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 8, paddingBottom: 40 },
   fighter: { alignItems: 'center' },
-  fighterName: { fontFamily: F.uiBold, fontSize: 14, color: '#2a1a10' },
+  fighterName: { fontFamily: F.uiBold, fontSize: 14, color: '#fff3e0', ...textShadow },
   pv: { width: 70, height: 7, backgroundColor: '#3a2a20', borderRadius: 3, marginTop: 2 },
   pvFill: { height: 7, backgroundColor: C.hp, borderRadius: 3 },
   result: { position: 'absolute', left: 20, right: 20, top: '30%', backgroundColor: 'rgba(26,6,9,0.94)', borderRadius: 8, borderWidth: 2, borderColor: C.gold, padding: 20, alignItems: 'center', gap: 8 },

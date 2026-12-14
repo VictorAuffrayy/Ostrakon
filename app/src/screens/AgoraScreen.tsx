@@ -1,55 +1,28 @@
 // Boutique simulée : Offrande lunaire, Passe Odyssée et packs d'ambroisie. Aucun paiement réel.
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { MOON_PRICE, PACK_BONUS, PACKS, PASS_PRICE } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { buyMoon, buyPack, buyPass, claimPass, eur, fmt, passClaimable, passLevel } from '../game/logic';
+import { DECOR, SHOP } from '../ui/assets';
 import { AmbrosiaIcon } from '../ui/icons';
-import { GoldPlate, Meander, ResourceBar, Shard } from '../ui/kit';
+import { Backdrop, GoldPlate, Meander, ResourceBar, Shard } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
 
-/** Vase de plus en plus riche selon la taille du pack. */
+/** Vase de plus en plus riche selon la taille du pack (illustrations générées). */
 function Vase({ i }: { i: number }) {
-  const gold = i === 5;
-  const body = gold ? '#e2b04a' : i >= 2 ? '#3a1a10' : '#c0663a';
-  const band = gold ? '#9c6a1f' : '#c0663a';
-  const crystals = Math.min(2 + i * 2, 12);
-  return (
-    <Svg width={92} height={92} viewBox="0 0 100 100">
-      {i === 3 ? <Path d="M20 50c-14-6-18-16-16-24 8 6 14 10 22 12ZM80 50c14-6 18-16 16-24-8 6-14 10-22 12Z" fill="#c0663a" /> : null}
-      <Path d="M38 20h24l-2 8c14 6 20 18 18 32-2 16-14 26-28 26S24 76 22 60c-2-14 4-26 18-32Z" fill={body} />
-      <Path d="M26 54h48v8H26Z" fill={band} />
-      {i >= 2 ? <Path d="M30 58h40" stroke={gold ? '#fff2c0' : '#e0a070'} strokeWidth="1.5" strokeDasharray="4 3" /> : null}
-      {Array.from({ length: crystals }, (_, k) => {
-        const x = 34 + ((k * 13) % 32);
-        const y = 22 - (k % 3) * 5;
-        return <Path key={k} d={`M${x} ${y + 10}l4-10 4 10-4 6Z`} fill="#8fe6fa" stroke="#e8fcff" strokeWidth="0.8" />;
-      })}
-      <G>
-        <Path d="M70 84l5-10 5 10-5 6Z" fill="#8fe6fa" />
-        <Path d="M80 88l4-8 4 8-4 5Z" fill="#8fe6fa" />
-      </G>
-    </Svg>
-  );
+  return <Image source={SHOP.vases[i]} resizeMode="contain" style={{ width: 92, height: 92 }} />;
 }
 
 function Moon() {
-  return (
-    <Svg width={84} height={84} viewBox="0 0 84 84">
-      <Path d="M52 8a34 34 0 1 0 22 58A28 28 0 1 1 52 8Z" fill="#f0d27a" />
-      <Circle cx="70" cy="14" r="2" fill="#fff" />
-      <Circle cx="76" cy="40" r="1.5" fill="#fff" />
-      <Ellipse cx="34" cy="46" rx="4" ry="3" fill="#d9b25a" />
-    </Svg>
-  );
+  return <Image source={SHOP.lune} resizeMode="contain" style={{ width: 84, height: 84 }} />;
 }
 
 export function AgoraScreen({ go, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
   const pl = passLevel(state);
   const claimable = passClaimable(state);
@@ -57,7 +30,7 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#d9c8a6' }}>
-      <LinearGradient colors={['#bcd0e0', '#e9e2d4', '#d9c8a6']} locations={[0, 0.25, 0.5]} style={StyleSheet.absoluteFill} />
+      <Backdrop source={DECOR.agora} width={width} height={height} />
       <View style={{ paddingTop: topInset + 6, paddingHorizontal: 10 }}>
         <ResourceBar gems={state.gems} gold={state.gold} onShop={() => {}} />
       </View>
@@ -98,7 +71,10 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
         {/* Passe Odyssée */}
         <View style={styles.pass}>
           <Meander height={10} color="#c0663a" />
-          <Text style={styles.passTitle}>⛵ Passe Odyssée</Text>
+          <View style={styles.passHead}>
+            <Image source={SHOP.navire} resizeMode="contain" style={{ width: 44, height: 44 }} />
+            <Text style={styles.passTitle}>Passe Odyssée</Text>
+          </View>
           {(['Gratuit', 'Héroïque'] as const).map((track) => {
             const heroic = track === 'Héroïque';
             const claimed = heroic ? state.passHeroic : state.passFree;
@@ -168,6 +144,7 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  passHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   pediment: { alignItems: 'center', marginTop: 8 },
   pedimentRoof: { width: 0, height: 0, borderLeftWidth: 110, borderRightWidth: 110, borderBottomWidth: 30, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#e9e2d4' },
   pedimentBody: { backgroundColor: '#e9e2d4', paddingHorizontal: 40, paddingVertical: 6, borderWidth: 2, borderColor: '#bfb3a0' },

@@ -1,9 +1,11 @@
-// Portrait provisoire d'un héros, en attendant les illustrations 2D :
-// halo en vitrail aux couleurs du panthéon, emblème, silhouette.
+// Portrait d'un héros : fond en vitrail aux couleurs du panthéon, puis l'illustration.
+// Sans illustration, une silhouette provisoire avec l'emblème du héros.
 import { useId } from 'react';
+import { DimensionValue, Image, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Emblem, Hero, PANTHEONS } from '../game/data';
+import { HERO_IMAGES } from './heroImages';
 
 function EmblemShape({ e, col }: { e: Emblem; col: string }) {
   const s = { fill: col, stroke: 'rgba(255,255,255,0.55)', strokeWidth: 1.5 };
@@ -50,13 +52,17 @@ function EmblemShape({ e, col }: { e: Emblem; col: string }) {
   }
 }
 
-export function HeroArt({ hero, width, height, glass = true, bare = false }: {
-  hero: Hero; width: number | string; height: number | string; glass?: boolean; bare?: boolean;
+// fit « full » : le héros en pied ; « bust » : cadré de la tête aux cuisses (cartes).
+export function HeroArt({ hero, width, height, glass = true, bare = false, fit }: {
+  hero: Hero; width: DimensionValue; height: DimensionValue; glass?: boolean; bare?: boolean; fit?: 'full' | 'bust';
 }) {
   const id = 'h' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const pc = PANTHEONS[hero.pantheon].color;
+  const img = HERO_IMAGES[hero.id];
+  const mode = fit ?? (bare ? 'full' : 'bust');
   return (
-    <Svg width={width} height={height} viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice">
+    <View style={{ width, height, overflow: 'hidden' }}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute' }}>
       <Defs>
         <RadialGradient id={id} cx="0.5" cy="0.35" r="0.8">
           <Stop offset="0" stopColor="#fff2c8" stopOpacity="0.95" />
@@ -77,6 +83,24 @@ export function HeroArt({ hero, width, height, glass = true, bare = false }: {
           })}
         </G>
       ) : null}
+      {img ? null : <Placeholder hero={hero} pc={pc} />}
+    </Svg>
+      {img ? (
+        <Image
+          source={img}
+          resizeMode="contain"
+          style={mode === 'full'
+            ? { position: 'absolute', top: '2%', left: 0, width: '100%', height: '98%' }
+            : { position: 'absolute', top: '3%', left: '-25%', width: '150%', height: '150%' }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function Placeholder({ hero, pc }: { hero: Hero; pc: string }) {
+  return (
+    <G>
       <G opacity="0.9" transform="translate(0 10)"><EmblemShape e={hero.emblem} col={pc} /></G>
       <Path d="M8 150C10 112 28 100 50 100S90 112 92 150Z" fill="#1a0810" />
       <Path d="M8 150C10 112 28 100 50 100" fill="none" stroke={pc} strokeWidth="2" />
@@ -84,6 +108,6 @@ export function HeroArt({ hero, width, height, glass = true, bare = false }: {
       <Circle cx="50" cy="78" r="17" fill="#1a0810" />
       <Path d="M33 78a17 17 0 0 1 17-17" fill="none" stroke={pc} strokeWidth="2" />
       {hero.rarity === 5 ? <Path d="M35 62 39 50 44 58 50 45 56 58 61 50 65 62Z" fill="#e7b54a" /> : null}
-    </Svg>
+    </G>
   );
 }

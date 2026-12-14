@@ -1,35 +1,17 @@
 // Bannière d'invocation limitée : Zeus, ses trois ★4 à taux augmenté et la Faveur des dieux (pitié).
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { BANNER_DAYS_LEFT, FEATURED_4, HERO_BY_ID, PITY_HARD, PITY_SOFT, PULL_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { fmt, summon } from '../game/logic';
-import { HeroArt } from '../ui/HeroArt';
+import { ZEUS_BANNER } from '../ui/heroImages';
 import { HeroCard } from '../ui/HeroCard';
 import { AmbrosiaIcon, Laurel } from '../ui/icons';
 import { GoldPlate, Meander, ResourceBar, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
-
-function Lightning({ width, height }: { width: number; height: number }) {
-  return (
-    <Svg width={width} height={height} viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
-      {Array.from({ length: 40 }, (_, i) => (
-        <Circle key={i} cx={(i * 97) % 400} cy={(i * 53) % 200} r={i % 3 ? 1 : 1.8} fill="#fff" opacity={0.3 + (i % 4) / 6} />
-      ))}
-      <Path d="M0 300 Q100 230 200 255 T400 235 V300Z" fill="#2a3048" />
-      <G fill="#e9e2d4" opacity="0.85">
-        {[300, 330, 360, 390].map((x) => <Rect key={x} x={x} y="170" width="11" height="90" />)}
-        <Path d="M292 170 350 140 408 170Z" />
-        <Rect x="10" y="190" width="12" height="70" /><Rect x="34" y="205" width="12" height="55" />
-      </G>
-      <Path d="M70 0 45 70h18L48 130l40-70H70l18-60Z" fill="#fff2b0" opacity="0.85" />
-      <Path d="M330 20 312 80h14l-10 50 30-60h-14l12-50Z" fill="#fff2b0" opacity="0.7" />
-    </Svg>
-  );
-}
 
 /** Anneau de la Faveur des dieux, avec le repère du 74e tirage. */
 function FavorRing({ value }: { value: number }) {
@@ -47,6 +29,10 @@ function FavorRing({ value }: { value: number }) {
     </Svg>
   );
 }
+
+// Hauteur de l'illustration de bannière et rapport largeur/hauteur de l'image.
+const BANNER_H = 420;
+const BANNER_RATIO = 1400 / 788;
 
 export function OracleScreen({ go, open, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
@@ -87,11 +73,9 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
 
         <View style={styles.art}>
           <Meander height={12} color="#c0663a" bg="#3a1018" />
-          <View style={{ height: 300 }}>
-            <LinearGradient colors={['#2a3a6a', '#6a7aa8', '#c9c0b0']} style={StyleSheet.absoluteFill} />
-            <Lightning width={width} height={300} />
-            <View style={styles.ring} />
-            <View style={styles.zeus}><HeroArt hero={zeus} width="100%" height="100%" bare /></View>
+          <View style={{ height: BANNER_H }}>
+            <Image source={ZEUS_BANNER} resizeMode="stretch" style={{ position: 'absolute', top: 0, height: BANNER_H, width: BANNER_H * BANNER_RATIO, left: (width - BANNER_H * BANNER_RATIO) / 2 }} />
+            <LinearGradient colors={['transparent', 'rgba(26,6,9,0.75)']} style={styles.bannerFade} />
             <View style={styles.featRow}>
               {FEATURED_4.map((id) => (
                 <HeroCard
@@ -158,8 +142,7 @@ const styles = StyleSheet.create({
   bolt: { fontSize: 26, color: C.gold },
   ep: { fontFamily: F.ui, fontSize: 20, color: C.ink, textAlign: 'center', fontStyle: 'italic', marginTop: 2 },
   art: { marginTop: 10 },
-  ring: { position: 'absolute', alignSelf: 'center', top: 16, width: 240, height: 240, borderRadius: 120, borderWidth: 6, borderColor: '#b8743a', opacity: 0.9 },
-  zeus: { position: 'absolute', alignSelf: 'center', top: 0, width: 220, height: 300 },
+  bannerFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
   featRow: { position: 'absolute', bottom: 8, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 10 },
   favor: { flexDirection: 'row', alignItems: 'center', marginTop: 14, paddingLeft: 16 },
   favorLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
