@@ -8,10 +8,10 @@ import { useGame } from '../game/GameProvider';
 import { ascend, ascendCheck, fmt, heroPower, heroRank, spareCopies } from '../game/logic';
 import { FadeIn, PopIn, Pulse, Spin } from '../ui/anim';
 import { ICON, SKILL, SUMMON } from '../ui/assets';
-import { rankFrame } from '../ui/HeroCard';
+import { RankStars, rankFrame } from '../ui/HeroCard';
 import { HeroArt } from '../ui/HeroArt';
 import { PantheonMedal } from '../ui/icons';
-import { GoldPlate, MarbleChip, Meander, Stars, tap } from '../ui/kit';
+import { GoldPlate, MarbleChip, Meander, tap } from '../ui/kit';
 import { C, F } from '../ui/theme';
 
 const TABS = ['Compétences', 'Reliques', 'Histoire'] as const;
@@ -68,8 +68,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
         </View>
         <View style={styles.stele}>
           <View style={[styles.starsCap, { borderColor: rankFrame(rank).border }]}>
-            <Stars n={R.stars} size={26} color={R.color === '#e4e9f0' ? '#9aa4b2' : R.color === '#fff0b0' ? '#e0a830' : R.color} />
-            {R.plus ? <Text style={[styles.capPlus, { color: R.color === '#e4e9f0' ? '#9aa4b2' : R.color }]}>+</Text> : null}
+            <RankStars rank={rank} size={30} />
           </View>
           <Meander height={10} color="#bfb3a0" />
           <Text style={styles.name}>{hero.name}</Text>
@@ -198,8 +197,7 @@ const styles = StyleSheet.create({
   frame: { position: 'absolute', top: 30, left: 18, right: 18, bottom: 0, borderWidth: 3, borderColor: '#7a2a14', overflow: 'hidden' },
   frameTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   stele: { backgroundColor: '#efe8da', marginHorizontal: 10, marginTop: -14, borderRadius: 4, borderWidth: 3, borderColor: '#bfa36a', paddingBottom: 18 },
-  starsCap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginTop: -20, backgroundColor: '#efe8da', paddingHorizontal: 18, paddingVertical: 2, borderRadius: 6, borderWidth: 2, borderColor: '#bfb3a0' },
-  capPlus: { fontFamily: F.uiBold, fontSize: 24, marginLeft: 2 },
+  starsCap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginTop: -22, backgroundColor: '#3a1018', paddingHorizontal: 16, paddingVertical: 4, borderRadius: 6, borderWidth: 2, borderColor: '#bfb3a0' },
   asc: { marginHorizontal: 12, marginTop: 12, padding: 10, borderRadius: 8, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#bfa36a', gap: 8 },
   ascTitle: { fontFamily: F.title, fontSize: 20, color: '#9a2a1a', textAlign: 'center' },
   ladder: { flexDirection: 'row', justifyContent: 'center', gap: 6 },

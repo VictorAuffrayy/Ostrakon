@@ -10,7 +10,7 @@ Chaque bloc ci-dessous est un prompt complet : copiez-le tel quel dans Gemini, r
 
 Si une image détourée sort avec un fond qui n'est pas d'un magenta uni, régénérez-la : je retire ce magenta par script.
 
-74 images au total. Ordre conseillé : Hoplite, Archer crétois, Druide, Prêtresse d'Isis et Zeus d'abord, puis les icônes, puis le reste.
+82 images au total (les 8 dernières, section 9, pour les rangs d'ascension). Ordre conseillé : Hoplite, Archer crétois, Druide, Prêtresse d'Isis et Zeus d'abord, puis les icônes, puis le reste.
 
 ## 1. Personnages
 
@@ -1062,6 +1062,134 @@ Fichier : `app/assets/brut/identite/avatar.png`
 Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
 
 Player avatar portrait: a young Greek oracle with short brown hair and a red cloak, head and shoulders, inside a round bronze medallion.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+## 9. Rangs d'ascension
+
+Les cadres remplacent les cadres dessinés en code : je découpe le magenta à l'intérieur et autour, et je glisse le portrait du héros dans la fenêtre. Gardez les 6 cadres dans la même conversation Gemini pour qu'ils aient exactement la même forme : après le premier, ajoutez « Same exact frame shape and proportions as the previous image, only the materials change. »
+
+### 75. Cadre Commun · bleu
+
+Fichier : `app/assets/brut/rangs/cadre-commun.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Empty ornate frame for a vertical hero collection card, seen straight on, perfectly symmetrical, no character inside. Shape: tall rectangle with slightly rounded corners; the inner picture window has a rounded arch at the top like a temple niche and takes most of the card. A thin meander frieze runs along the top edge, small decorative corner pieces, and an empty horizontal nameplate band at the bottom (plain, no text). The border is about 7 percent of the card width, so the window stays large. The inner window and everything outside the card are filled with flat uniform magenta (#FF00FF) so they can be cut out. Rank: Common. Materials: glazed Egyptian-blue ceramic with darker navy enamel edges and thin pale-blue highlights, simple and clean, no glow. The nameplate band is deep navy blue.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 76. Cadre Rare · violet
+
+Fichier : `app/assets/brut/rangs/cadre-rare.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Empty ornate frame for a vertical hero collection card, seen straight on, perfectly symmetrical, no character inside. Shape: tall rectangle with slightly rounded corners; the inner picture window has a rounded arch at the top like a temple niche and takes most of the card. A thin meander frieze runs along the top edge, small decorative corner pieces, and an empty horizontal nameplate band at the bottom (plain, no text). The border is about 7 percent of the card width, so the window stays large. The inner window and everything outside the card are filled with flat uniform magenta (#FF00FF) so they can be cut out. Rank: Rare. Materials: violet amethyst stained glass set in dark bronze leading, faint violet inner glow along the edges, small amethyst gems in the corners. The nameplate band is deep plum.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 77. Cadre Élite · rouge
+
+Fichier : `app/assets/brut/rangs/cadre-elite.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Empty ornate frame for a vertical hero collection card, seen straight on, perfectly symmetrical, no character inside. Shape: tall rectangle with slightly rounded corners; the inner picture window has a rounded arch at the top like a temple niche and takes most of the card. A thin meander frieze runs along the top edge, small decorative corner pieces, and an empty horizontal nameplate band at the bottom (plain, no text). The border is about 7 percent of the card width, so the window stays large. The inner window and everything outside the card are filled with flat uniform magenta (#FF00FF) so they can be cut out. Rank: Elite. Materials: polished crimson red lacquer and garnet with blackened bronze trim, small flame-like laurel leaves in the corners, warm red glow along the outer edge. The nameplate band is dark wine red.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 78. Cadre Légendaire · argent
+
+Fichier : `app/assets/brut/rangs/cadre-legendaire.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Empty ornate frame for a vertical hero collection card, seen straight on, perfectly symmetrical, no character inside. Shape: tall rectangle with slightly rounded corners; the inner picture window has a rounded arch at the top like a temple niche and takes most of the card. A thin meander frieze runs along the top edge, small decorative corner pieces, and an empty horizontal nameplate band at the bottom (plain, no text). The border is about 7 percent of the card width, so the window stays large. The inner window and everything outside the card are filled with flat uniform magenta (#FF00FF) so they can be cut out. Rank: Legendary. Materials: brilliant polished silver and white marble, engraved laurel garlands along the sides, small diamond-like crystals in the corners, cool white shine and sparkle highlights, soft white glow around the frame. The nameplate band is pale silver-white.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 79. Cadre Mythique · multicolore
+
+Fichier : `app/assets/brut/rangs/cadre-mythique.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Empty ornate frame for a vertical hero collection card, seen straight on, perfectly symmetrical, no character inside. Shape: tall rectangle with slightly rounded corners; the inner picture window has a rounded arch at the top like a temple niche and takes most of the card. A thin meander frieze runs along the top edge, small decorative corner pieces, and an empty horizontal nameplate band at the bottom (plain, no text). The border is about 7 percent of the card width, so the window stays large. The inner window and everything outside the card are filled with flat uniform magenta (#FF00FF) so they can be cut out. Rank: Mythic. Materials: iridescent prismatic opal and mother-of-pearl, the border shifts smoothly through all rainbow colors (red, orange, yellow, green, blue, violet) like light through a prism, small floating rainbow sparkles, ornate laurel and wing motifs in the corners. The nameplate band is deep night-violet with a rainbow edge.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 80. Cadre Divin · or céleste
+
+Fichier : `app/assets/brut/rangs/cadre-divin.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Empty ornate frame for a vertical hero collection card, seen straight on, perfectly symmetrical, no character inside. Shape: tall rectangle with slightly rounded corners; the inner picture window has a rounded arch at the top like a temple niche and takes most of the card. A thin meander frieze runs along the top edge, small decorative corner pieces, and an empty horizontal nameplate band at the bottom (plain, no text). The border is about 7 percent of the card width, so the window stays large. The inner window and everything outside the card are filled with flat uniform magenta (#FF00FF) so they can be cut out. Rank: Divine, the highest rank. Materials: radiant celestial gold and white light, golden sun rays fanning out behind the top arch, small golden wings on each upper corner, a tiny star at the top of the arch, intense warm white-gold halo glow around the whole frame, scattered light particles. The nameplate band is ivory with a gold edge.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 81. Insignes de rang (6 gemmes)
+
+Fichier : `app/assets/brut/rangs/insignes.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Game icon sprite sheet. Every icon the same size, centered in its own cell, generous equal spacing, same lighting from top left, chunky readable shapes that stay clear at small sizes. 6 rank insignia in a 3 by 2 grid, each a faceted diamond-shaped gem set in a small mount, increasing in richness:
+1. Common: blue glazed ceramic gem in a plain bronze mount.
+2. Rare: violet amethyst gem in a bronze mount with two small leaves.
+3. Elite: crimson garnet gem in a blackened bronze mount with small flame leaves.
+4. Legendary: brilliant white-silver diamond in a polished silver laurel mount, sparkles.
+5. Mythic: iridescent rainbow opal in a pearl mount with tiny wings.
+6. Divine: glowing white-gold sun crystal in a golden winged mount with light rays.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 82. Étoiles de rang (6 étoiles)
+
+Fichier : `app/assets/brut/rangs/etoiles.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Game icon sprite sheet. Every icon the same size, centered in its own cell, generous equal spacing, same lighting from top left, chunky readable shapes that stay clear at small sizes. 6 five-pointed stars in a 3 by 2 grid, same shape, beveled with a bright highlight and a dark outline:
+1. Sky blue.
+2. Violet.
+3. Crimson red.
+4. Polished silver-white with a sparkle.
+5. Iridescent rainbow, colors flowing across the star.
+6. Radiant gold with a white-hot center and tiny light rays.
 
 Image format: square 1:1 (1024 × 1024).
 

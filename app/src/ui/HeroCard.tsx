@@ -1,13 +1,12 @@
 // Carte de héros, format 2:3. Le rang d'ascension se lit au cadre :
 // bleu (Commun), violet (Rare), rouge (Élite), argent (Légendaire), multicolore (Mythique), or céleste (Divin).
-import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BASE_RANK, Hero, RANKS } from '../game/data';
 import { Glow } from './anim';
 import { HeroArt } from './HeroArt';
 import { LockIcon, PantheonMedal } from './icons';
-import { Meander, Stars, tap } from './kit';
+import { tap } from './kit';
 import { C, F, FILL, textShadow } from './theme';
 
 type Frame = { outer: string[]; border: string; meander: string; plate: string; name: string; sub: string; glow?: string };
@@ -24,6 +23,52 @@ const TIER_FRAME: Frame[] = [
 const TIER_OF_RANK = [0, 1, 2, 2, 3, 3, 4, 4, 5];
 export const rankFrame = (rank: number) => TIER_FRAME[TIER_OF_RANK[rank]];
 
+// Cadres illustrés (générés avec Gemini) et étoiles, un par palier de couleur.
+const FRAME_IMG: ImageSourcePropType[] = [
+  require('../../assets/rangs/cadre-commun.webp'),
+  require('../../assets/rangs/cadre-rare.webp'),
+  require('../../assets/rangs/cadre-elite.webp'),
+  require('../../assets/rangs/cadre-legendaire.webp'),
+  require('../../assets/rangs/cadre-mythique.webp'),
+  require('../../assets/rangs/cadre-divin.webp'),
+];
+const STAR_IMG: ImageSourcePropType[] = [
+  require('../../assets/rangs/etoile-bleu.webp'),
+  require('../../assets/rangs/etoile-violet.webp'),
+  require('../../assets/rangs/etoile-rouge.webp'),
+  require('../../assets/rangs/etoile-argent.webp'),
+  require('../../assets/rangs/etoile-multi.webp'),
+  require('../../assets/rangs/etoile-or.webp'),
+];
+// Fenêtre du portrait dans chaque cadre (fractions gauche, haut, droite, bas), mesurée sur les images.
+const WINDOW: [number, number, number, number][] = [
+  [0.105, 0.079, 0.894, 0.866],
+  [0.127, 0.09, 0.873, 0.846],
+  [0.129, 0.092, 0.87, 0.845],
+  [0.128, 0.092, 0.873, 0.846],
+  [0.127, 0.092, 0.873, 0.846],
+  [0.128, 0.092, 0.873, 0.846],
+];
+// Plaque du nom sous la fenêtre (haut, bas).
+const PLATE: [number, number][] = [
+  [0.889, 0.97], [0.872, 0.95], [0.872, 0.95], [0.872, 0.95], [0.872, 0.95], [0.867, 0.935],
+];
+const CARD_RATIO = 1.53;
+
+/** Étoiles illustrées d'un rang, avec le « + » des rangs intermédiaires. */
+export function RankStars({ rank, size }: { rank: number; size: number }) {
+  const R = RANKS[rank];
+  const img = STAR_IMG[TIER_OF_RANK[rank]];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {Array.from({ length: R.stars }, (_, i) => (
+        <Image key={i} source={img} resizeMode="contain" style={{ width: size, height: size, marginHorizontal: -size * 0.06 }} />
+      ))}
+      {R.plus ? <Text style={[styles.plus, { color: R.color, fontSize: size * 1.1, marginLeft: size * 0.1 }]}>+</Text> : null}
+    </View>
+  );
+}
+
 export function HeroCard({ hero, width, rank, canUp, locked, isNew, onPress, showRole = true }: {
   hero: Hero; width: number; rank?: number; canUp?: boolean; locked?: boolean; isNew?: boolean;
   onPress?: () => void; showRole?: boolean;
@@ -32,47 +77,43 @@ export function HeroCard({ hero, width, rank, canUp, locked, isNew, onPress, sho
   const R = RANKS[r];
   const f = rankFrame(r);
   const tier = TIER_OF_RANK[r];
-  const height = width * 1.5;
-  const pad = Math.max(4, width * 0.05);
-  const artW = width - pad * 2;
-  const plateH = showRole ? width * 0.3 : width * 0.2;
-  const nameSize = Math.max(10, Math.min(16, width * 0.14));
+  const height = width * CARD_RATIO;
+  const [wl, wt, wr, wb] = WINDOW[tier];
+  const [pt, pb] = PLATE[tier];
+  const plateH = height * (pb - pt);
+  // Le nom remplit la plaque ; le nom du rang n'apparaît que sur les grandes cartes (sinon les étoiles le disent).
+  const withRank = showRole && width >= 150;
+  const nameSize = Math.max(8, Math.min(16, plateH * (withRank ? 0.48 : 0.72)));
+  const starSize = Math.max(9, width * 0.12);
   return (
     <Pressable
       onPress={onPress ? () => { tap(); onPress(); } : undefined}
       style={({ pressed }) => [{ width, height }, pressed && { transform: [{ scale: 0.97 }] }]}
     >
-      {f.glow && !locked ? (
-        <Glow style={[styles.aura, { backgroundColor: f.glow, borderRadius: 10 }]} min={tier >= 4 ? 0.35 : 0.15} max={tier >= 4 ? 0.8 : 0.4} duration={tier >= 4 ? 1400 : 2400} />
+      {f.glow && !locked && tier >= 2 ? (
+        <Glow style={[styles.aura, { backgroundColor: f.glow, borderRadius: width * 0.08 }]} min={tier >= 4 ? 0.3 : 0.12} max={tier >= 4 ? 0.7 : 0.35} duration={tier >= 4 ? 1400 : 2400} />
       ) : null}
-      <LinearGradient
-        colors={f.outer as unknown as [string, string]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.card, { borderColor: f.border, padding: pad }, f.glow && { shadowColor: f.glow, ...styles.glow }]}
-      >
-        <Meander height={Math.max(6, pad * 1.1)} color={f.meander} style={{ marginBottom: 2 }} />
-        <View style={[styles.art, { borderTopLeftRadius: artW / 2, borderTopRightRadius: artW / 2, borderColor: f.border }]}>
-          <HeroArt hero={hero} width="100%" height="100%" glass={r >= 1} />
-          {locked ? (
-            <View style={styles.locked}><LockIcon size={width * 0.28} /></View>
-          ) : null}
-          <View style={styles.starsRow}>
-            <Stars n={R.stars} size={Math.max(9, width * 0.1)} color={R.color} />
-            {R.plus ? <Text style={[styles.plus, { color: R.color, fontSize: Math.max(10, width * 0.12) }]}>+</Text> : null}
-          </View>
+      {/* Portrait dans la fenêtre, puis le cadre par-dessus (l'arche masque les coins). */}
+      <View style={[styles.window, { left: width * wl, top: height * wt, width: width * (wr - wl), height: height * (wb - wt) }]}>
+        <HeroArt hero={hero} width="100%" height="100%" glass={r >= 1} />
+        {locked ? <View style={styles.locked}><LockIcon size={width * 0.28} /></View> : null}
+      </View>
+      <Image source={FRAME_IMG[tier]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width, height }} />
+      {!locked ? (
+        <View style={[styles.starsRow, { top: height * wb - starSize * 1.05 }]}>
+          <RankStars rank={r} size={starSize} />
         </View>
-        <View style={[styles.plate, { backgroundColor: f.plate, height: plateH }]}>
-          <Text style={[styles.name, { color: f.name, fontSize: nameSize }]} numberOfLines={1} adjustsFontSizeToFit>
-            {locked ? '???' : hero.name}
+      ) : null}
+      <View style={[styles.plate, { top: height * pt, height: plateH, left: width * 0.15, right: width * 0.15 }]}>
+        <Text style={[styles.name, { color: f.name, fontSize: nameSize, lineHeight: nameSize * 1.15 }]} numberOfLines={1} adjustsFontSizeToFit>
+          {locked ? '???' : hero.name}
+        </Text>
+        {withRank ? (
+          <Text style={[styles.role, { color: f.sub, fontSize: nameSize * 0.7, lineHeight: nameSize * 0.85 }]} numberOfLines={1}>
+            {locked ? hero.role : R.name}
           </Text>
-          {showRole ? (
-            <Text style={[styles.role, { color: f.sub, fontSize: nameSize * 0.78 }]} numberOfLines={1}>
-              {locked ? hero.role : R.name}
-            </Text>
-          ) : null}
-        </View>
-      </LinearGradient>
+        ) : null}
+      </View>
       <View style={[styles.medal, { left: -width * 0.04, top: -width * 0.04 }]}>
         <PantheonMedal id={hero.pantheon} size={Math.max(18, width * 0.24)} />
       </View>
@@ -89,16 +130,14 @@ export function HeroCard({ hero, width, rank, canUp, locked, isNew, onPress, sho
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, borderRadius: 6, borderWidth: 2 },
-  glow: { shadowOpacity: 0.8, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   aura: { position: 'absolute', top: -3, left: -3, right: -3, bottom: -3 },
+  window: { position: 'absolute', overflow: 'hidden', backgroundColor: '#1a0609' },
   plus: { fontFamily: F.uiBold, marginLeft: 1, ...textShadow },
-  art: { flex: 1, overflow: 'hidden', borderWidth: 1.5, backgroundColor: '#1a0609' },
   locked: { ...FILL, backgroundColor: 'rgba(30,14,8,0.72)', alignItems: 'center', justifyContent: 'center' },
-  starsRow: { position: 'absolute', bottom: 2, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  plate: { marginTop: 3, borderRadius: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  name: { fontFamily: F.uiBold, ...textShadow },
-  role: { fontFamily: F.ui, marginTop: -2 },
+  starsRow: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  plate: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: F.uiBold, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
+  role: { fontFamily: F.ui },
   medal: { position: 'absolute' },
   badge: { position: 'absolute', backgroundColor: '#3aa04a', borderWidth: 1.5, borderColor: '#f6d98a', alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: F.uiBold, color: '#fff' },
