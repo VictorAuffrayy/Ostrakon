@@ -1,9 +1,10 @@
-import { FightResult, PullResult } from '../game/logic';
+import { PullResult } from '../game/logic';
 import { Tab } from '../ui/TabBar';
 
 export type Overlay =
   | { kind: 'summon'; results: PullResult[] }
-  | { kind: 'fight'; result: FightResult }
+  | { kind: 'prep'; level: number }
+  | { kind: 'fight'; level: number }
   | { kind: 'hero'; id: string }
   | { kind: 'rates' }
   | null;

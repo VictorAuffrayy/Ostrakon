@@ -2,10 +2,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { ReactNode, useId } from 'react';
-import { Image, ImageSourcePropType, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Animated, Image, ImageSourcePropType, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Defs, Path, Pattern, Polygon, Rect } from 'react-native-svg';
 
 import { fmt } from '../game/logic';
+import { usePressScale } from './anim';
 import { AmbrosiaIcon, ChevronLeft, CoinIcon, EnergyIcon, Laurel } from './icons';
 import { C, F, FILL, textShadow } from './theme';
 
@@ -50,12 +51,16 @@ export function GoldPlate({ title, subtitle, onPress, disabled, style, size = 'l
 }) {
   const pad = size === 'l' ? 14 : size === 'm' ? 10 : 7;
   const fs = size === 'l' ? 22 : size === 'm' ? 18 : 15;
+  const press = usePressScale(0.96);
   return (
     <Pressable
       onPress={() => { tap(); onPress?.(); }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={disabled}
-      style={({ pressed }) => [styles.plateWrap, style, (pressed || disabled) && { opacity: disabled ? 0.5 : 0.85 }]}
+      style={[styles.plateWrap, style, disabled && { opacity: 0.5 }]}
     >
+      <Animated.View style={{ transform: [{ scale: press.scale }] }}>
       <LinearGradient colors={['#f7dc8f', '#e2a944', '#b8792a']} style={[styles.plate, { paddingVertical: pad }]}>
         <View style={styles.plateInner} />
         {(['tl', 'tr', 'bl', 'br'] as const).map((k) => (
@@ -65,8 +70,9 @@ export function GoldPlate({ title, subtitle, onPress, disabled, style, size = 'l
           {icon}
           <Text style={[styles.plateTitle, { fontSize: fs }]} numberOfLines={1}>{title}</Text>
         </View>
-        {subtitle ? <Text style={styles.plateSub}>{subtitle}</Text> : null}
+        {subtitle ? <Text style={styles.plateSub} numberOfLines={1}>{subtitle}</Text> : null}
       </LinearGradient>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -81,32 +87,48 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
   color?: string; active?: boolean; disabled?: boolean; children?: ReactNode;
 }) {
   const fill = active ? C.gold : color;
+  const press = usePressScale(0.94);
   return (
     <Pressable
       onPress={() => { tap(); onPress?.(); }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={disabled}
-      style={({ pressed }) => [styles.shard, style, (pressed || disabled) && { opacity: disabled ? 0.5 : 0.8 }]}
+      style={[style, disabled && { opacity: 0.5 }]}
     >
+      <Animated.View style={[styles.shard, { flexGrow: 1, transform: [{ scale: press.scale }] }]}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} viewBox="0 0 100 40" preserveAspectRatio="none">
         <Polygon points="3,4 30,1 70,3 97,1 99,20 96,38 60,39 25,37 1,39 2,20" fill="#3a1a0c" />
         <Polygon points="5,6 30,3 70,5 95,3 97,20 94,35 60,36 25,34 4,36 4,20" fill={fill} />
         <Polygon points="5,6 30,3 70,5 95,3 95,9 5,11" fill="#ffffff" opacity="0.18" />
       </Svg>
       {children ?? <Text style={[styles.shardText, active && { color: C.brown }, textStyle]}>{title}</Text>}
+      </Animated.View>
     </Pressable>
   );
 }
 
 /** Bouton rond en bronze (raccourcis du Temple). */
 export function BronzeMedal({ children, onPress, dot }: { children: ReactNode; onPress?: () => void; dot?: boolean }) {
+  const press = usePressScale(0.9);
   return (
-    <Pressable onPress={() => { tap(); onPress?.(); }} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-      <LinearGradient colors={['#d99a5a', '#9a5a2a']} style={styles.bronze}>
-        <View style={styles.bronzeInner}>{children}</View>
-      </LinearGradient>
-      {dot ? <View style={styles.dot} /> : null}
+    <Pressable onPress={() => { tap(); onPress?.(); }} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
+      <Animated.View style={{ transform: [{ scale: press.scale }] }}>
+        <LinearGradient colors={['#d99a5a', '#9a5a2a']} style={styles.bronze}>
+          <View style={styles.bronzeInner}>{children}</View>
+        </LinearGradient>
+        {dot ? <View style={styles.dot} /> : null}
+      </Animated.View>
     </Pressable>
   );
+}
+
+/** Montant court pour les pastilles : 13 450 → « 13,4 k », 1 250 000 → « 1,2 M ». */
+export function compact(n: number) {
+  const short = (v: number, unit: string) => `${(Math.floor(v * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '')} ${unit}`;
+  if (n >= 1_000_000) return short(n / 1_000_000, 'M');
+  if (n >= 10_000) return short(n / 1000, 'k');
+  return fmt(n);
 }
 
 /** Pastille de ressource en haut de l'écran. */
@@ -115,7 +137,7 @@ export function ResourcePill({ kind, value, onPlus }: { kind: 'energy' | 'gems' 
   return (
     <View style={styles.pill}>
       <View style={styles.pillIcon}><Icon size={20} /></View>
-      <Text style={styles.pillText}>{value}</Text>
+      <Text style={styles.pillText} numberOfLines={1}>{value}</Text>
       {onPlus ? (
         <Pressable onPress={() => { tap(); onPlus(); }} style={styles.plus} hitSlop={8}>
           <Text style={styles.plusText}>+</Text>
@@ -129,8 +151,8 @@ export function ResourceBar({ gems, gold, energy, onShop }: { gems: number; gold
   return (
     <View style={styles.resBar}>
       {energy ? <ResourcePill kind="energy" value={energy} /> : null}
-      <ResourcePill kind="gems" value={fmt(gems)} onPlus={onShop} />
-      <ResourcePill kind="gold" value={fmt(gold)} />
+      <ResourcePill kind="gems" value={compact(gems)} onPlus={onShop} />
+      <ResourcePill kind="gold" value={compact(gold)} />
     </View>
   );
 }
@@ -191,9 +213,9 @@ const styles = StyleSheet.create({
   bronzeInner: { flex: 1, borderRadius: 26, borderWidth: 1.5, borderColor: '#f0c890', alignItems: 'center', justifyContent: 'center', backgroundColor: '#b8743a' },
   dot: { position: 'absolute', top: 0, right: 2, width: 13, height: 13, borderRadius: 7, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff' },
   resBar: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
-  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 7, borderWidth: 1.5, borderColor: '#6a4a2a', paddingLeft: 3, height: 30, flexShrink: 1 },
-  pillIcon: { marginRight: 3 },
-  pillText: { fontFamily: F.uiBold, color: C.ink, fontSize: 14, marginRight: 5 },
+  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 7, borderWidth: 1.5, borderColor: '#6a4a2a', paddingLeft: 2, height: 30 },
+  pillIcon: { marginRight: 2 },
+  pillText: { fontFamily: F.uiBold, color: C.ink, fontSize: 13, marginRight: 4 },
   plus: { width: 21, height: 21, borderRadius: 4, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginRight: 3, borderWidth: 1, borderColor: '#8a5a1a' },
   plusText: { fontFamily: F.uiBold, color: '#5a3010', fontSize: 18, lineHeight: 20 },
   stoneSq: { width: 44, height: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#8a7a6a' },

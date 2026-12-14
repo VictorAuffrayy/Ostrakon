@@ -5,6 +5,7 @@ import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from '
 import { MOON_PRICE, PACK_BONUS, PACKS, PASS_PRICE } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { buyMoon, buyPack, buyPass, claimPass, eur, fmt, passClaimable, passLevel } from '../game/logic';
+import { FadeIn, Float, Glow } from '../ui/anim';
 import { DECOR, SHOP } from '../ui/assets';
 import { AmbrosiaIcon } from '../ui/icons';
 import { Backdrop, GoldPlate, Meander, ResourceBar, Shard } from '../ui/kit';
@@ -13,11 +14,22 @@ import { ScreenProps } from './nav';
 
 /** Vase de plus en plus riche selon la taille du pack (illustrations générées). */
 function Vase({ i }: { i: number }) {
-  return <Image source={SHOP.vases[i]} resizeMode="contain" style={{ width: 92, height: 92 }} />;
+  return (
+    <Float amp={4} duration={2600 + i * 250} delay={i * 180}>
+      <Image source={SHOP.vases[i]} resizeMode="contain" style={{ width: 92, height: 92 }} />
+    </Float>
+  );
 }
 
 function Moon() {
-  return <Image source={SHOP.lune} resizeMode="contain" style={{ width: 84, height: 84 }} />;
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Glow style={styles.moonGlow} min={0.15} max={0.5} duration={3000} />
+      <Float amp={4} duration={3600}>
+        <Image source={SHOP.lune} resizeMode="contain" style={{ width: 84, height: 84 }} />
+      </Float>
+    </View>
+  );
 }
 
 export function AgoraScreen({ go, topInset }: ScreenProps) {
@@ -125,15 +137,15 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
           {PACKS.map(([price, gems], i) => {
             const first = !state.bought[i];
             return (
-              <View key={i} style={[styles.pack, { width: packW }]}>
+              <FadeIn key={i} delay={i * 70} style={[styles.pack, { width: packW }]}>
                 <View style={styles.packHead}>
                   <Text style={styles.packGems}>{fmt(gems)}</Text>
                   <AmbrosiaIcon size={20} />
                 </View>
                 <Vase i={i} />
-                <Text style={styles.bonus}>{first ? 'Première offrande ×2' : `+${fmt(PACK_BONUS[i])} bonus`}</Text>
+                <Text style={styles.bonus} numberOfLines={2}>{first ? 'Première offrande ×2' : `+${fmt(PACK_BONUS[i])} bonus`}</Text>
                 <GoldPlate size="s" title={eur(price)} onPress={() => apply(buyPack(state, i))} style={{ alignSelf: 'stretch' }} />
-              </View>
+              </FadeIn>
             );
           })}
         </View>
@@ -144,6 +156,7 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  moonGlow: { position: 'absolute', width: 80, height: 80, borderRadius: 40, backgroundColor: '#ffe6a0' },
   passHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   pediment: { alignItems: 'center', marginTop: 8 },
   pedimentRoof: { width: 0, height: 0, borderLeftWidth: 110, borderRightWidth: 110, borderBottomWidth: 30, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#e9e2d4' },

@@ -1,13 +1,15 @@
 // Collection : grille de cartes, filtres par rareté et par panthéon.
 import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { PANTHEON_IDS, PANTHEONS, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { awakening } from '../game/logic';
+import { canAscend, fmt, heroRank } from '../game/logic';
+import { ICON } from '../ui/assets';
+import { FadeIn } from '../ui/anim';
 import { HeroCard } from '../ui/HeroCard';
 import { Meander, ScreenTitle, Shard, StoneSquare } from '../ui/kit';
-import { C } from '../ui/theme';
+import { C, F } from '../ui/theme';
 import { ScreenProps } from './nav';
 
 type Filter = 'all' | '3' | '4' | '5' | (typeof PANTHEON_IDS)[number];
@@ -33,7 +35,10 @@ export function HerosScreen({ go, open, topInset }: ScreenProps) {
         <View style={styles.header}>
           <StoneSquare onPress={() => go('temple')} />
           <ScreenTitle title="HÉROS" subtitle={`${owned} / ${ROSTER.length} héros`} />
-          <View style={{ width: 44 }} />
+          <View style={styles.shards}>
+            <Image source={ICON.eclats} style={{ width: 22, height: 22 }} />
+            <Text style={styles.shardsText}>{fmt(state.shards ?? 0)}</Text>
+          </View>
         </View>
         <Meander height={12} color="#c0663a" />
       </View>
@@ -51,14 +56,17 @@ export function HerosScreen({ go, open, topInset }: ScreenProps) {
             </ScrollView>
           </View>
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          <FadeIn key={`${filter}-${item.id}`} delay={Math.min(index, 11) * 45}>
           <HeroCard
             hero={item}
             width={cardW}
             locked={!state.owned[item.id]}
-            awakening={awakening(state, item.id)}
+            rank={state.owned[item.id] ? heroRank(state, item.id) : undefined}
+            canUp={canAscend(state, item.id)}
             onPress={() => (state.owned[item.id] ? open({ kind: 'hero', id: item.id }) : showToast('Pas encore invoqué.'))}
           />
+          </FadeIn>
         )}
       />
     </View>
@@ -70,4 +78,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   chipsScroll: { gap: 6, paddingHorizontal: 12 },
   chip: { minWidth: 70 },
+  shards: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 7, borderWidth: 1.5, borderColor: '#6a4a2a', paddingHorizontal: 6, height: 30 },
+  shardsText: { fontFamily: F.uiBold, fontSize: 13, color: C.ink },
 });

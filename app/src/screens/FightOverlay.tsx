@@ -1,122 +1,203 @@
-// Combat résolu par la puissance (en attendant le vrai tour par tour) : dans l'arène
-// du chapitre, la barre de vie de l'adversaire fond, puis victoire ou défaite.
+// Combat d'histoire joué en direct : vagues de monstres ou boss, PV des héros, jauges
+// d'ultime (auto ou manuel), vitesse ×1/×2, chrono de 90 s. À la fin, l'issue est
+// appliquée (resolveFight) et le résultat s'affiche : étoiles selon les PV restants.
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { FightResult, fmt, team } from '../game/logic';
+import { combos, fmt, FightResult, resolveFight, squadPower, team } from '../game/logic';
+import { Glow, PopIn, Pulse } from '../ui/anim';
 import { ARENA, BOSS, ENEMY } from '../ui/assets';
+import { Battle, BattleControl, HeroGauge } from '../ui/Battle';
+import { ROLE_COLOR } from '../ui/battleFx';
 import { HeroArt } from '../ui/HeroArt';
-import { Backdrop, Meander, Stars } from '../ui/kit';
+import { Backdrop, GoldPlate, Meander, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 
-
-export function FightOverlay({ result, onClose }: { result: FightResult; onClose: () => void }) {
-  const { state } = useGame();
+export function FightOverlay({ level, topInset, onClose, onRetry }: {
+  level: number; topInset: number; onClose: () => void; onRetry: () => void;
+}) {
+  const { state, setState } = useGame();
   const { width, height } = useWindowDimensions();
-  const L = LEVELS[result.level];
+  const L = LEVELS[level];
   const chapter = CHAPTERS[L.chapter];
-  const hp = useRef(new Animated.Value(1)).current;
-  const hit = useRef(new Animated.Value(0)).current;
-  const [done, setDone] = useState(false);
-  const bossHp = L.need * (L.boss ? 12 : 6);
-  // En cas de défaite, le boss garde une part de vie proportionnelle à l'écart de puissance.
-  const endHp = result.win ? 0 : Math.min(0.9, Math.max(0.08, 1 - result.power / result.need + 0.1));
+  // L'équipe et sa puissance sont figées au lancement du combat.
+  const [squad] = useState(() => team(state));
+  const [power] = useState(() => squadPower(state, squad));
+  const [active] = useState(() => combos(squad));
+  const [auto, setAuto] = useState(state.autoFight ?? true);
+  const [speed, setSpeed] = useState<1 | 2>(1);
+  const [gauges, setGauges] = useState<HeroGauge[]>([]);
+  const [wave, setWave] = useState(1);
+  const [time, setTime] = useState(90);
+  const [result, setResult] = useState<FightResult | null>(null);
+  const [arena, setArena] = useState({ w: 0, h: 0 });
+  const control = useRef<BattleControl | null>(null);
 
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(hit, { toValue: 1, duration: 260, useNativeDriver: true }),
-        Animated.timing(hit, { toValue: 0, duration: 260, useNativeDriver: true }),
-      ]),
-      { iterations: 3 },
-    ).start();
-    Animated.timing(hp, { toValue: endHp, duration: 1600, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setDone(true));
-  }, []);
+  const bg = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
+  const foe = chapter.pantheon === 'all' ? Object.values(ENEMY)[level % 6] : ENEMY[chapter.pantheon];
+  const waves = 2;
 
-  const arena = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
-  // Le Néant n'a pas de sbire propre : ses niveaux mêlent les ennemis des six mondes.
-  const foe = L.boss ? BOSS[L.chapter] : chapter.pantheon === 'all' ? Object.values(ENEMY)[result.level % 6] : ENEMY[chapter.pantheon];
-  const crit = Math.round(result.power * 0.35);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    if (Math.abs(w - arena.w) > 1 || Math.abs(h - arena.h) > 1) setArena({ w, h });
+  };
+
+  const onEnd = (win: boolean, hpLeft: number) => {
+    const stars = hpLeft >= 0.6 ? 3 : hpLeft >= 0.3 ? 2 : 1;
+    const r = resolveFight(state, level, win, stars, power);
+    setState(r.state);
+    setResult(r.result);
+  };
+
+  const cardW = (width - 24 - 3 * 8) / 4;
 
   return (
-    <Pressable style={StyleSheet.absoluteFill} onPress={() => done && onClose()}>
-      <Backdrop source={arena} width={width} height={height} />
-      <LinearGradient colors={['rgba(14,26,42,0.55)', 'transparent', 'rgba(14,10,8,0.6)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
-      <View style={styles.top}>
-        <View style={styles.bossBox}>
-          <Meander height={8} color="#5a2a12" />
-          <Text style={styles.bossName}>{L.boss ? L.name : `${chapter.label} · niveau ${L.name}`}</Text>
-          <View style={styles.hpBar}>
-            <Animated.View style={[styles.hpFill, { width: hp.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-            <Animated.Text style={styles.hpText}>{fmt(bossHp)} PV · puissance {fmt(result.need)}</Animated.Text>
-          </View>
-          <Meander height={8} color="#5a2a12" />
-        </View>
-      </View>
+    <View style={StyleSheet.absoluteFill}>
+      <Backdrop source={bg} width={width} height={height} />
+      <LinearGradient colors={['rgba(14,10,20,0.6)', 'transparent', 'rgba(14,8,8,0.85)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
 
-      <View style={styles.boss}>
-        <Animated.View style={{ transform: [{ translateX: hit.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) }] }}>
-          <Image source={foe} resizeMode="contain" style={L.boss ? styles.bossImg : styles.foeImg} />
-        </Animated.View>
-        {!done ? (
-          <Animated.Text style={[styles.dmg, { opacity: hit }]}>CRITIQUE ! −{fmt(crit)}</Animated.Text>
+      {/* En-tête : étape, vague, chrono, vitesse. */}
+      <View style={[styles.top, { paddingTop: topInset + 6 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title} numberOfLines={1}>{L.boss ? L.name : `${chapter.label} · étape ${L.name}`}</Text>
+          <Text style={styles.sub} numberOfLines={1}>
+            {L.boss ? 'Boss' : `Vague ${wave}/${waves}`} · ⚔ {fmt(power)} / {fmt(L.need)}
+            {active.length ? ` · ${active.length} combo${active.length > 1 ? 's' : ''}` : ''}
+          </Text>
+        </View>
+        <View style={[styles.timer, time <= 15 && { borderColor: '#ff5a4a' }]}>
+          <Text style={[styles.timerText, time <= 15 && { color: '#ff8a7a' }]}>{time}s</Text>
+        </View>
+        <Pressable onPress={() => { tap(); setSpeed((s) => (s === 1 ? 2 : 1)); }} style={styles.speed}>
+          <Text style={styles.speedText}>×{speed}</Text>
+        </Pressable>
+      </View>
+      <Meander height={8} color="#5a2a12" />
+      {active.length ? (
+        <View style={styles.combos}>
+          {active.map((c) => (
+            <View key={c.id} style={[styles.comboChip, { borderColor: c.color }]}>
+              <Text style={[styles.comboText, { color: c.color }]} numberOfLines={1}>{c.name}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={{ flex: 1 }} onLayout={onLayout}>
+        {arena.w > 0 ? (
+          <Battle
+            mode="story"
+            team={squad}
+            foe={foe}
+            boss={L.boss ? BOSS[L.chapter] : undefined}
+            waves={waves}
+            ratio={power / L.need}
+            width={arena.w}
+            height={arena.h}
+            auto={auto}
+            speed={speed}
+            control={control}
+            onGauges={setGauges}
+            onWave={(w) => setWave(w)}
+            onTime={setTime}
+            onEnd={onEnd}
+          />
         ) : null}
       </View>
 
-      <View style={styles.team}>
-        {team(state).map((h) => (
-          <View key={h.id} style={styles.fighter}>
-            <View style={{ width: 80, height: 120 }}><HeroArt hero={h} width="100%" height="100%" bare /></View>
-            <Text style={styles.fighterName}>{h.name}</Text>
-            <View style={styles.pv}><View style={[styles.pvFill, { width: result.win ? '80%' : '25%' }]} /></View>
-          </View>
-        ))}
+      {/* Cartes des héros : PV, jauge d'ultime ; en manuel, toucher lance l'ultime. */}
+      <View style={styles.bottom}>
+        <View style={styles.modeRow}>
+          <Shard title="Auto" active={auto} onPress={() => setAuto(true)} style={styles.mode} textStyle={{ fontSize: 14 }} />
+          <Shard title="Manuel" active={!auto} onPress={() => setAuto(false)} style={styles.mode} textStyle={{ fontSize: 14 }} />
+          <Text style={styles.modeHint} numberOfLines={2}>{auto ? 'Ultimes automatiques' : 'Touchez un héros à jauge pleine'}</Text>
+        </View>
+        <View style={styles.cards}>
+          {squad.map((h, i) => {
+            const g = gauges[i];
+            const ready = !!g && !g.dead && g.energy >= 100;
+            return (
+              <Pressable
+                key={h.id}
+                disabled={auto || !ready}
+                onPress={() => { tap(); control.current?.ulti(i); }}
+                style={[styles.card, { width: cardW, opacity: g?.dead ? 0.35 : 1 }, ready && { borderColor: ROLE_COLOR[h.role] }]}
+              >
+                {ready && !auto ? <Glow style={[styles.cardGlow, { backgroundColor: ROLE_COLOR[h.role] }]} min={0.1} max={0.45} duration={700} /> : null}
+                <Pulse active={ready && !auto} scale={1.06} duration={700}>
+                  <View style={styles.face}><HeroArt hero={h} width="100%" height="100%" glass={false} /></View>
+                </Pulse>
+                <Text style={styles.cardName} numberOfLines={1}>{h.name}</Text>
+                <View style={styles.bar}><View style={[styles.hpFill, { width: `${g ? (Math.max(0, g.hp) / g.max) * 100 : 100}%` }]} /></View>
+                <View style={[styles.bar, { height: 5 }]}><View style={[styles.enFill, { width: `${g?.energy ?? 0}%` }]} /></View>
+                {ready && !auto ? <Text style={styles.ready}>ULTIME !</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
-      {done ? (
-        <View style={styles.result}>
-          <Text style={[styles.resultTitle, { color: result.win ? C.gold : C.red }]}>{result.win ? 'Victoire' : 'Défaite'}</Text>
-          {result.win ? (
-            <>
-              <Stars n={result.stars} dim={3 - result.stars} size={34} />
+      {result ? (
+        <View style={styles.dim}>
+          <PopIn style={styles.result}>
+            <Text style={[styles.resultTitle, { color: result.win ? C.gold : C.red }]}>{result.win ? 'Victoire' : 'Défaite'}</Text>
+            {result.win ? (
+              <>
+                <Stars n={result.stars} dim={3 - result.stars} size={34} />
+                <Text style={styles.resultText}>
+                  {result.reward ? `+${result.reward} ambroisie · ` : ''}+{fmt(result.gold)} or
+                  {L.boss && result.reward ? '\nChapitre terminé !' : ''}
+                </Text>
+                <Text style={styles.resultHint}>3 étoiles : finir avec plus de 60 % de PV.</Text>
+              </>
+            ) : (
               <Text style={styles.resultText}>
-                {result.reward ? `+${result.reward} ambroisie · ` : ''}+{fmt(result.gold)} or
-                {L.boss && result.reward ? ' · chapitre terminé !' : ''}
+                {time <= 0 ? 'Le temps est écoulé. ' : 'Votre équipe est tombée. '}
+                Essayez d'autres combos, entraînez l'équipe ou passez en manuel pour placer vos ultimes au bon moment.
               </Text>
-            </>
-          ) : (
-            <Text style={styles.resultText}>
-              Il vous manque environ {fmt(Math.max(0, result.need - result.power))} de puissance. Entraînez l'équipe, éveillez vos héros ou invoquez-en de nouveaux.
-            </Text>
-          )}
-          <Text style={styles.hint}>Toucher pour continuer</Text>
+            )}
+            <View style={styles.resultButtons}>
+              {!result.win ? <Shard title="Changer d'équipe" onPress={onRetry} style={{ flex: 1 }} textStyle={{ fontSize: 15 }} /> : null}
+              <GoldPlate size="m" title="Continuer" onPress={onClose} style={{ flex: 1 }} />
+            </View>
+          </PopIn>
         </View>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingTop: 60, paddingHorizontal: 18 },
-  bossBox: { backgroundColor: '#a8582a', borderWidth: 2, borderColor: '#5a2a12', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
-  bossName: { fontFamily: F.uiBold, fontSize: 20, color: '#fff3e0', textAlign: 'center', ...textShadow },
-  hpBar: { height: 24, backgroundColor: '#2a1008', borderRadius: 4, marginVertical: 4, overflow: 'hidden', justifyContent: 'center' },
-  hpFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: C.hp },
-  hpText: { fontFamily: F.uiBold, fontSize: 13, color: '#fff', textAlign: 'center', ...textShadow },
-  boss: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  bossImg: { width: 300, height: 300 },
-  foeImg: { width: 220, height: 220 },
-  dmg: { position: 'absolute', left: 30, top: 40, fontFamily: F.uiBold, fontSize: 32, color: '#ffb02a', ...textShadow, transform: [{ rotate: '-8deg' }] },
-  team: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 8, paddingBottom: 40 },
-  fighter: { alignItems: 'center' },
-  fighterName: { fontFamily: F.uiBold, fontSize: 14, color: '#fff3e0', ...textShadow },
-  pv: { width: 70, height: 7, backgroundColor: '#3a2a20', borderRadius: 3, marginTop: 2 },
-  pvFill: { height: 7, backgroundColor: C.hp, borderRadius: 3 },
-  result: { position: 'absolute', left: 20, right: 20, top: '30%', backgroundColor: 'rgba(26,6,9,0.94)', borderRadius: 8, borderWidth: 2, borderColor: C.gold, padding: 20, alignItems: 'center', gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 6, backgroundColor: 'rgba(42,12,21,0.85)' },
+  title: { fontFamily: F.title, fontSize: 17, color: C.goldLight, ...textShadow },
+  sub: { fontFamily: F.ui, fontSize: 12, color: C.ink },
+  timer: { borderWidth: 2, borderColor: C.gold, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
+  timerText: { fontFamily: F.uiBold, fontSize: 16, color: C.ink },
+  speed: { width: 40, height: 32, borderRadius: 6, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  speedText: { fontFamily: F.uiBold, fontSize: 16, color: '#3a2410' },
+  combos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 10, paddingTop: 6 },
+  comboChip: { borderWidth: 1.5, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: 'rgba(20,8,10,0.75)' },
+  comboText: { fontFamily: F.uiBold, fontSize: 12 },
+  bottom: { paddingHorizontal: 12, paddingBottom: 14, paddingTop: 6, gap: 6, backgroundColor: 'rgba(26,8,10,0.85)', borderTopWidth: 2, borderTopColor: '#5a2a12' },
+  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mode: { minWidth: 78 },
+  modeHint: { flex: 1, fontFamily: F.ui, fontSize: 12, color: C.inkDim, textAlign: 'right' },
+  cards: { flexDirection: 'row', gap: 8 },
+  card: { alignItems: 'center', padding: 4, borderRadius: 8, borderWidth: 2, borderColor: '#5a3a2a', backgroundColor: 'rgba(40,14,16,0.9)', overflow: 'hidden' },
+  cardGlow: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  face: { width: 52, height: 52, borderRadius: 26, overflow: 'hidden', borderWidth: 2, borderColor: '#b8743a' },
+  cardName: { fontFamily: F.uiBold, fontSize: 12, color: C.ink, marginTop: 2 },
+  bar: { alignSelf: 'stretch', height: 7, borderRadius: 3, backgroundColor: '#2a1008', overflow: 'hidden', marginTop: 2 },
+  hpFill: { height: '100%', backgroundColor: '#5ac85a' },
+  enFill: { height: '100%', backgroundColor: '#ffcf3a' },
+  ready: { position: 'absolute', top: 4, fontFamily: F.uiBold, fontSize: 11, color: '#fff', backgroundColor: '#c33a2a', paddingHorizontal: 4, borderRadius: 3 },
+  dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 },
+  result: { backgroundColor: 'rgba(26,6,9,0.96)', borderRadius: 8, borderWidth: 2, borderColor: C.gold, padding: 20, alignItems: 'center', gap: 8 },
   resultTitle: { fontFamily: F.title, fontSize: 40, ...textShadow },
-  resultText: { fontFamily: F.ui, fontSize: 17, color: C.ink, textAlign: 'center' },
-  hint: { fontFamily: F.ui, fontSize: 15, color: C.inkDim, marginTop: 6 },
+  resultText: { fontFamily: F.ui, fontSize: 16, color: C.ink, textAlign: 'center' },
+  resultHint: { fontFamily: F.ui, fontSize: 13, color: C.inkDim },
+  resultButtons: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 6, alignItems: 'center' },
 });

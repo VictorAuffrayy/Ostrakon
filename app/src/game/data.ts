@@ -96,6 +96,35 @@ export const PASS_PRICE = 9.99;
 
 export const BASE_POWER: Record<Rarity, number> = { 3: 300, 4: 550, 5: 900 };
 
+// --- Rangs d'ascension ---
+// Un héros monte de rang en sacrifiant des exemplaires de lui-même (doublons d'invocation),
+// de l'or et des éclats d'étoile. Chaque rang a sa couleur de cadre et ses étoiles.
+// ★3 commence Commun (bleu), ★4 Rare (violet), ★5 Légendaire (argent).
+// Plafonds : ★3 → Élite+, ★4 → Légendaire+, ★5 → Divin.
+export type Rank = {
+  name: string;
+  color: string; // couleur principale (étoiles, textes)
+  stars: number;
+  plus: boolean;
+  power: number; // puissance de base d'un héros à ce rang
+  cost: { copies: number; gold: number; shards: number } | null; // pour passer au rang suivant
+};
+
+export const RANKS: Rank[] = [
+  { name: 'Commun', color: '#5aa0e8', stars: 3, plus: false, power: 300, cost: { copies: 1, gold: 1500, shards: 10 } },
+  { name: 'Rare', color: '#b07aff', stars: 4, plus: false, power: 550, cost: { copies: 1, gold: 4000, shards: 25 } },
+  { name: 'Élite', color: '#ff5a4a', stars: 5, plus: false, power: 690, cost: { copies: 1, gold: 8000, shards: 45 } },
+  { name: 'Élite+', color: '#ff5a4a', stars: 5, plus: true, power: 800, cost: { copies: 2, gold: 15000, shards: 80 } },
+  { name: 'Légendaire', color: '#e4e9f0', stars: 5, plus: false, power: 900, cost: { copies: 1, gold: 25000, shards: 120 } },
+  { name: 'Légendaire+', color: '#e4e9f0', stars: 5, plus: true, power: 1080, cost: { copies: 2, gold: 40000, shards: 180 } },
+  { name: 'Mythique', color: '#ff9ae6', stars: 5, plus: false, power: 1350, cost: { copies: 2, gold: 60000, shards: 260 } },
+  { name: 'Mythique+', color: '#ff9ae6', stars: 5, plus: true, power: 1650, cost: { copies: 3, gold: 90000, shards: 400 } },
+  { name: 'Divin', color: '#fff0b0', stars: 5, plus: false, power: 2100, cost: null },
+];
+
+export const BASE_RANK: Record<Rarity, number> = { 3: 0, 4: 1, 5: 4 };
+export const MAX_RANK: Record<Rarity, number> = { 3: 3, 4: 5, 5: 8 };
+
 export type Chapter = {
   label: string;
   title: string;
@@ -107,21 +136,21 @@ export type Chapter = {
 };
 
 export const CHAPTERS: Chapter[] = [
-  { label: 'Prologue', title: 'La Déchirure', pantheon: 'gr', boss: 'Une ombre du Voile', bossPower: 1000, levels: 3,
+  { label: 'Prologue', title: 'La Déchirure', pantheon: 'gr', boss: 'Une ombre du Voile', bossPower: 1000, levels: 5,
     synopsis: "À Delphes, l'Oracle s'éveille au moment où le Voile se déchire. Zeus accuse Odin." },
-  { label: 'Chapitre 1', title: "L'Olympe en flammes", pantheon: 'gr', boss: 'Typhon', bossPower: 3000, levels: 5,
+  { label: 'Chapitre 1', title: "L'Olympe en flammes", pantheon: 'gr', boss: 'Typhon', bossPower: 3000, levels: 10,
     synopsis: "Typhon profite du chaos pour attaquer l'Olympe. Apprenez à partager vos points d'action." },
-  { label: 'Chapitre 2', title: 'Le Fleuve des morts', pantheon: 'eg', boss: 'Apophis', bossPower: 7000, levels: 5,
+  { label: 'Chapitre 2', title: 'Le Fleuve des morts', pantheon: 'eg', boss: 'Apophis', bossPower: 7000, levels: 10,
     synopsis: 'Apophis a avalé la barque de Râ : le soleil ne se lève plus. Ses malédictions exigent un Soigneur.' },
-  { label: 'Chapitre 3', title: "L'Hiver sans fin", pantheon: 'no', boss: 'Fenrir', bossPower: 13000, levels: 5,
+  { label: 'Chapitre 3', title: "L'Hiver sans fin", pantheon: 'no', boss: 'Fenrir', bossPower: 13000, levels: 10,
     synopsis: 'Le Fimbulvetr gèle Midgard. Odin croit à une attaque grecque. La vitesse décide de tout.' },
-  { label: 'Chapitre 4', title: 'La Révolte du ciel', pantheon: 'ch', boss: 'Niu Mowang', bossPower: 21000, levels: 5,
+  { label: 'Chapitre 4', title: 'La Révolte du ciel', pantheon: 'ch', boss: 'Niu Mowang', bossPower: 21000, levels: 10,
     synopsis: "Le Roi Démon Taureau s'empare du Palais de Jade. Ses vagues d'ennemis réclament un Fléau." },
-  { label: 'Chapitre 5', title: 'La Nuit de Takamagahara', pantheon: 'jp', boss: 'Yamata no Orochi', bossPower: 32000, levels: 5,
+  { label: 'Chapitre 5', title: 'La Nuit de Takamagahara', pantheon: 'jp', boss: 'Yamata no Orochi', bossPower: 32000, levels: 10,
     synopsis: "Amaterasu s'est enfermée dans sa grotte. Dans le noir, l'Oracle découvre le vrai coupable : le Néant." },
-  { label: 'Chapitre 6', title: 'Le Royaume sous la colline', pantheon: 'ce', boss: 'Balor', bossPower: 46000, levels: 5,
+  { label: 'Chapitre 6', title: 'Le Royaume sous la colline', pantheon: 'ce', boss: 'Balor', bossPower: 46000, levels: 10,
     synopsis: "Balor rouvre au Néant la route d'Avalon. Ses soldats se relèvent : il faut finir vite." },
-  { label: 'Finale', title: 'Le Crépuscule de tous', pantheon: 'all', boss: 'Le Néant', bossPower: 62000, levels: 5,
+  { label: 'Finale', title: 'Le Crépuscule de tous', pantheon: 'all', boss: 'Le Néant', bossPower: 62000, levels: 10,
     synopsis: "Les six panthéons s'unissent enfin contre le vide originel." },
 ];
 

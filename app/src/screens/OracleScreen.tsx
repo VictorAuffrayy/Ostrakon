@@ -6,6 +6,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { BANNER_DAYS_LEFT, FEATURED_4, HERO_BY_ID, PITY_HARD, PITY_SOFT, PULL_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { fmt, summon } from '../game/logic';
+import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
 import { ZEUS_BANNER } from '../ui/heroImages';
 import { HeroCard } from '../ui/HeroCard';
 import { AmbrosiaIcon, Laurel } from '../ui/icons';
@@ -62,11 +63,9 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
           <Shard title={`Bannière limitée · encore ${BANNER_DAYS_LEFT} jours`} textStyle={{ fontSize: 15 }} />
         </View>
         <View style={styles.titleRow}>
-          <Text style={styles.bolt}>⚡</Text>
           <Laurel size={34} />
           <Text style={styles.title}>{zeus.name.toUpperCase()}</Text>
           <Laurel size={34} flip />
-          <Text style={styles.bolt}>⚡</Text>
         </View>
         <View style={{ alignItems: 'center', marginTop: -4 }}><Stars n={5} size={24} /></View>
         <Text style={styles.ep}>{zeus.epithet}</Text>
@@ -75,16 +74,21 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
           <Meander height={12} color="#c0663a" bg="#3a1018" />
           <View style={{ height: BANNER_H }}>
             <Image source={ZEUS_BANNER} resizeMode="stretch" style={{ position: 'absolute', top: 0, height: BANNER_H, width: BANNER_H * BANNER_RATIO, left: (width - BANNER_H * BANNER_RATIO) / 2 }} />
+            {/* Éclair qui pulse au-dessus de Zeus. */}
+            <Glow style={styles.flash} min={0} max={0.28} duration={2600} />
             <LinearGradient colors={['transparent', 'rgba(26,6,9,0.75)']} style={styles.bannerFade} />
             <View style={styles.featRow}>
-              {FEATURED_4.map((id) => (
-                <HeroCard
-                  key={id}
-                  hero={HERO_BY_ID[id]}
-                  width={cardW}
-                  showRole={false}
-                  onPress={() => (state.owned[id] ? open({ kind: 'hero', id }) : showToast(`${HERO_BY_ID[id].name} : ★4 à taux augmenté.`))}
-                />
+              {FEATURED_4.map((id, i) => (
+                <FadeIn key={id} delay={150 + i * 120}>
+                  <Float amp={4} duration={3000} delay={i * 400}>
+                    <HeroCard
+                      hero={HERO_BY_ID[id]}
+                      width={cardW}
+                      showRole={false}
+                      onPress={() => (state.owned[id] ? open({ kind: 'hero', id }) : showToast(`${HERO_BY_ID[id].name} : ★4 à taux augmenté.`))}
+                    />
+                  </Float>
+                </FadeIn>
               ))}
             </View>
           </View>
@@ -100,7 +104,8 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
             </View>
           </View>
           <LinearGradient colors={['rgba(192,102,58,0)', '#c0663a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.next}>
-            <Text style={styles.nextText}>Prochain ★5 : {state.guaranteed ? 'Zeus garanti' : '50 % Zeus'}</Text>
+            <Text style={styles.nextLabel}>Prochain ★5</Text>
+            <Text style={styles.nextText} numberOfLines={1}>{state.guaranteed ? 'Zeus garanti' : '50 % Zeus'}</Text>
           </LinearGradient>
         </View>
         <Text style={styles.hint}>
@@ -109,21 +114,23 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
             : `Encore ${PITY_SOFT - state.pity5} tirages avant que la faveur s'embrase.`}
         </Text>
 
+        <Text style={styles.invokeLabel}>Invoquer</Text>
         <View style={styles.buttons}>
           <Shard onPress={() => pull(1)} style={styles.pull} disabled={state.gems < PULL_COST}>
             <View style={styles.pullRow}>
-              <Text style={styles.pullText}>Invoquer ×1 · {PULL_COST}</Text>
               <AmbrosiaIcon size={22} />
+              <Text style={styles.pullText}>×1 · {PULL_COST}</Text>
             </View>
           </Shard>
-          <GoldPlate
-            title={`Invoquer ×10 · ${fmt(PULL_COST * 10)}`}
-            icon={undefined}
-            size="m"
-            onPress={() => pull(10)}
-            disabled={state.gems < PULL_COST * 10}
-            style={{ flex: 1.15 }}
-          />
+          <Pulse style={{ flex: 1.15 }} scale={1.03} duration={1800} active={state.gems >= PULL_COST * 10}>
+            <GoldPlate
+              title={`×10 · ${fmt(PULL_COST * 10)}`}
+              icon={<AmbrosiaIcon size={22} />}
+              size="m"
+              onPress={() => pull(10)}
+              disabled={state.gems < PULL_COST * 10}
+            />
+          </Pulse>
         </View>
         <View style={styles.links}>
           <Pressable onPress={() => { tap(); open({ kind: 'rates' }); }} hitSlop={8}><Text style={styles.link}>Taux et détails</Text></Pressable>
@@ -139,7 +146,8 @@ const styles = StyleSheet.create({
   tagWrap: { alignItems: 'center', marginTop: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
   title: { fontFamily: F.titleBlack, fontSize: 52, color: C.goldLight, letterSpacing: 3, ...textShadow },
-  bolt: { fontSize: 26, color: C.gold },
+  flash: { position: 'absolute', left: 0, right: 0, top: 0, height: 260, backgroundColor: '#fff6c8' },
+  invokeLabel: { fontFamily: F.title, fontSize: 20, color: C.goldLight, textAlign: 'center', marginTop: 14, ...textShadow },
   ep: { fontFamily: F.ui, fontSize: 20, color: C.ink, textAlign: 'center', fontStyle: 'italic', marginTop: 2 },
   art: { marginTop: 10 },
   bannerFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
@@ -148,12 +156,13 @@ const styles = StyleSheet.create({
   favorLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   favorTitle: { fontFamily: F.uiBold, fontSize: 19, color: C.goldLight },
   favorValue: { fontFamily: F.uiBold, fontSize: 24, color: C.ink },
-  next: { flex: 1.1, paddingVertical: 10, paddingLeft: 24, paddingRight: 12 },
-  nextText: { fontFamily: F.uiBold, fontSize: 17, color: '#fff3e0', textAlign: 'right', ...textShadow },
+  next: { flex: 1, paddingVertical: 8, paddingLeft: 20, paddingRight: 14, alignItems: 'flex-end' },
+  nextLabel: { fontFamily: F.ui, fontSize: 13, color: '#ffe8c8' },
+  nextText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
   hint: { fontFamily: F.ui, fontSize: 14, color: C.inkDim, paddingHorizontal: 16, marginTop: 6 },
-  buttons: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, marginTop: 16, alignItems: 'center' },
+  buttons: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, marginTop: 6, alignItems: 'center' },
   pull: { flex: 1, minHeight: 56 },
-  pullRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pullRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pullText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 14 },
   link: { fontFamily: F.ui, fontSize: 16, color: C.inkDim, textDecorationLine: 'underline' },

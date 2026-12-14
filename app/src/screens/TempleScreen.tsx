@@ -1,37 +1,81 @@
-// Écran d'accueil : le héros favori devant le temple, au crépuscule.
+// Écran d'accueil : l'équipe combat en boucle les monstres du chapitre en cours,
+// le butin s'accumule (12 h max) et se récolte ici. Les étapes et les boss se défient à part.
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ReactNode, useEffect, useState } from 'react';
+import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, ENERGY_MAX, HERO_BY_ID, LEVELS } from '../game/data';
+import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { claimDaily, dailyGift, favoriteHero, today } from '../game/logic';
-import { BRAND, DECOR } from '../ui/assets';
-import { HeroArt } from '../ui/HeroArt';
-import { AmbrosiaIcon, HelmetIcon } from '../ui/icons';
-import { Backdrop, BronzeMedal, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
+import { claimDaily, claimIdle, fmt, IDLE_CAP_MIN, idleLoot, team, teamPower, today } from '../game/logic';
+import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
+import { ARENA, BRAND, ENEMY, ICON, SHOP } from '../ui/assets';
+import { ZEUS_BANNER } from '../ui/heroImages';
+import { Battle } from '../ui/Battle';
+import { AmbrosiaIcon, CoinIcon, SwordsIcon } from '../ui/icons';
+import { Backdrop, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
+
+/** Petit bouton rond au bord de l'arène (offrande du jour, événement, carte). */
+function RoundButton({ onPress, dot, label, children }: { onPress: () => void; dot?: boolean; label: string; children: ReactNode }) {
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} style={({ pressed }) => [styles.round, pressed && { transform: [{ scale: 0.92 }] }]} accessibilityLabel={label}>
+      <LinearGradient colors={['#d99a5a', '#9a5a2a']} style={styles.roundIn}>{children}</LinearGradient>
+      {dot ? <View style={styles.dot} /> : null}
+      <Text style={styles.roundLabel} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
 
 export function TempleScreen({ go, open, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
   const { width, height } = useWindowDimensions();
-  const [bubble, setBubble] = useState(true);
-  const hero = favoriteHero(state);
-  const level = LEVELS[Math.min(state.progress, LEVELS.length - 1)];
-  const chapter = CHAPTERS[level.chapter];
+  const [arena, setArena] = useState({ w: 0, h: 0 });
+  const [wave, setWave] = useState(1);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
   const finished = state.progress >= LEVELS.length;
+  const levelIndex = Math.min(state.progress, LEVELS.length - 1);
+  const level = LEVELS[levelIndex];
+  const chapter = CHAPTERS[level.chapter];
   const dailyDone = state.lastDaily === today(state);
-  const featured = HERO_BY_ID.zeus;
+  const loot = idleLoot(state, now);
+  const power = teamPower(state);
+  const squad = team(state);
+
+  // Le Néant mêle les monstres des six mondes : on change d'espèce à chaque vague.
+  const foe = chapter.pantheon === 'all' ? Object.values(ENEMY)[wave % 6] : ENEMY[chapter.pantheon];
+  const bg = chapter.pantheon === 'all' ? ARENA.void : ARENA[chapter.pantheon];
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    if (Math.abs(w - arena.w) > 1 || Math.abs(h - arena.h) > 1) setArena({ w, h });
+  };
+
+  const challenge = () => open({ kind: 'prep', level: levelIndex });
+
+  const harvest = () => {
+    const r = claimIdle(state);
+    setState(r.state);
+    showToast(r.message);
+  };
+
+  const hours = Math.floor(loot.minutes / 60);
+  const mins = Math.floor(loot.minutes % 60);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Backdrop source={DECOR.temple} width={width} height={height} />
+    <View style={{ flex: 1, backgroundColor: '#1a0a0c' }}>
+      <Backdrop source={bg} width={width} height={height} />
+      <LinearGradient colors={['rgba(20,8,10,0.35)', 'transparent', 'rgba(20,8,10,0.8)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
 
       <View style={[styles.top, { paddingTop: topInset + 6 }]}>
         <View style={styles.profile}>
           <LinearGradient colors={['#f0e8da', '#c9bfae']} style={styles.avatar}>
-            <Image source={BRAND.avatar} style={{ width: 40, height: 40 }} />
+            <Image source={BRAND.avatar} style={{ width: 34, height: 34 }} />
           </LinearGradient>
           <View style={styles.levelBox}>
             <Text style={styles.levelText}>Niv. {state.teamLevel}</Text>
@@ -39,70 +83,87 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
           </View>
         </View>
         <View style={{ flex: 1 }}>
-          <ResourceBar gems={state.gems} gold={state.gold} energy={`${state.energy}/${ENERGY_MAX}`} onShop={() => go('agora')} />
+          <ResourceBar gems={state.gems} gold={state.gold} energy={`${state.energy}`} onShop={() => go('agora')} />
         </View>
       </View>
       <Meander height={10} color="#8f4424" bg="rgba(42,12,21,0.85)" />
 
-      <View style={styles.side}>
-        <BronzeMedal onPress={() => open({ kind: 'rates' })} dot={!dailyDone}>
-          <Text style={styles.medalGlyph}>?</Text>
-        </BronzeMedal>
-        <BronzeMedal onPress={() => go('heros')}><HelmetIcon size={34} /></BronzeMedal>
-        <BronzeMedal onPress={() => go('histoire')} dot={state.progress < LEVELS.length}>
-          <Text style={styles.medalGlyph}>⚔</Text>
-        </BronzeMedal>
+      {/* Bandeau : où l'équipe combat, et quelle vague. */}
+      <View style={styles.stage}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.stageTitle} numberOfLines={1}>{chapter.label} · {chapter.title}</Text>
+          <Text style={styles.stageSub} numberOfLines={1}>Combat automatique · vague {wave} · ⚔ {fmt(power)}</Text>
+        </View>
+        <View style={styles.live}>
+          <Glow style={styles.liveDot} min={0.3} max={1} duration={1000} />
+          <Text style={styles.liveText}>EN COURS</Text>
+        </View>
       </View>
 
-      <Pressable
-        style={[styles.hero, { height: height * 0.42 }]}
-        onPress={() => { tap(); setBubble((b) => !b); }}
-        onLongPress={() => open({ kind: 'hero', id: hero.id })}
-        accessibilityLabel={`${hero.name}, toucher pour parler`}
-      >
-        <View style={styles.heroGlow} />
-        <HeroArt hero={hero} width="100%" height="100%" bare />
-        <View style={styles.heroName}>
-          <Text style={styles.heroNameText}>{hero.name}</Text>
-          <Text style={styles.heroEp}>{hero.epithet}</Text>
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <View style={{ flex: 1 }} onLayout={onLayout}>
+          {arena.w > 0 ? (
+            <Battle
+              key={`${state.progress}-${squad.map((h) => h.id).join()}`}
+              mode="idle"
+              auto
+              team={squad}
+              foe={foe}
+              width={arena.w}
+              height={arena.h}
+              onWave={setWave}
+            />
+          ) : null}
         </View>
-      </Pressable>
-      {bubble ? (
-        <View style={[styles.bubble, { top: topInset + 120 }]}>
-          <Text style={styles.bubbleText}>{hero.line}</Text>
+        <View style={styles.side}>
+          <FadeIn delay={100}>
+            <RoundButton label="Offrande" dot={!dailyDone} onPress={() => { const r = claimDaily(state); setState(r.state); showToast(r.message); }}>
+              <AmbrosiaIcon size={30} />
+            </RoundButton>
+          </FadeIn>
+          <FadeIn delay={200}>
+            <RoundButton label="Zeus" dot onPress={() => go('oracle')}>
+              <Image source={ZEUS_BANNER} resizeMode="cover" style={styles.eventImg} />
+            </RoundButton>
+          </FadeIn>
+          <FadeIn delay={300}>
+            <RoundButton label="Carte" onPress={() => go('histoire')}>
+              <SwordsIcon size={28} />
+            </RoundButton>
+          </FadeIn>
         </View>
-      ) : null}
+      </View>
 
       <View style={styles.bottom}>
-        <View style={styles.cards}>
-          <Pressable onPress={() => { tap(); go('oracle'); }} style={styles.event}>
-            <LinearGradient colors={['#2a3a6a', '#4a6aa8']} style={styles.eventIn}>
-              <View style={styles.eventArt}><HeroArt hero={featured} width="100%" height="100%" /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.eventTag}>ÉVÉNEMENT</Text>
-                <Text style={styles.eventText} numberOfLines={2}>Colère de l'Olympe · Zeus</Text>
-              </View>
-            </LinearGradient>
-          </Pressable>
-          <Shard
-            onPress={() => { const r = claimDaily(state); setState(r.state); showToast(r.message); }}
-            style={styles.daily}
-            disabled={dailyDone}
-          >
-            <View style={styles.dailyRow}>
-              <AmbrosiaIcon size={30} />
-              <View>
-                <Text style={styles.dailyTitle}>{dailyDone ? 'Offrande reçue' : 'Offrande du jour'}</Text>
-                <Text style={styles.dailySub}>{dailyDone ? 'revenez demain' : `+${dailyGift(state)} ambroisie`}</Text>
-              </View>
+        {/* Butin accumulé pendant les combats automatiques. */}
+        <View style={styles.loot}>
+          <Float amp={3} duration={2400}>
+            <Image source={SHOP.coffres[loot.full ? 2 : 1]} resizeMode="contain" style={{ width: 62, height: 56 }} />
+          </Float>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.lootTitle}>Butin de combat</Text>
+            <View style={styles.lootRow}>
+              <CoinIcon size={18} /><Text style={styles.lootValue}>{fmt(loot.gold)}</Text>
+              <AmbrosiaIcon size={18} /><Text style={styles.lootValue}>{loot.gems}</Text>
+              <Image source={ICON.eclats} style={{ width: 18, height: 18 }} /><Text style={styles.lootValue}>{loot.shards}</Text>
             </View>
-          </Shard>
+            <View style={styles.lootBar}>
+              <View style={[styles.lootFill, { width: `${(loot.minutes / IDLE_CAP_MIN) * 100}%` }]} />
+            </View>
+            <Text style={styles.lootTime}>{loot.full ? 'Coffre plein : récoltez !' : `${hours} h ${String(mins).padStart(2, '0')} / 12 h`}</Text>
+          </View>
+          <Pulse scale={1.06} duration={1200} active={loot.gold >= 100}>
+            <Shard title="Récolter" onPress={harvest} color="#4a7a2a" disabled={loot.gold < 1} style={styles.harvest} textStyle={{ fontSize: 16 }} />
+          </Pulse>
         </View>
+
         <GoldPlate
-          title={finished ? 'Histoire terminée' : "Continuer l'histoire"}
-          subtitle={finished ? 'mode Difficile bientôt' : `${chapter.label} · ${level.boss ? `boss ${level.name}` : `niveau ${level.name}`}`}
-          onPress={() => go('histoire')}
-          style={{ marginHorizontal: 24 }}
+          title={finished ? 'Histoire terminée' : level.boss ? 'Défier le boss' : `Défier l'étape ${level.name}`}
+          subtitle={finished ? 'mode Difficile bientôt' : level.boss ? `${level.name} · puissance ${fmt(level.need)}` : `${chapter.label} · puissance conseillée ${fmt(level.need)}`}
+          icon={<SwordsIcon size={24} color="#3b2410" />}
+          onPress={challenge}
+          disabled={finished}
+          style={{ marginHorizontal: 18 }}
         />
       </View>
     </View>
@@ -112,30 +173,30 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 6, gap: 6, backgroundColor: 'rgba(42,12,21,0.85)' },
   profile: { flexDirection: 'row', alignItems: 'center' },
-  avatar: { width: 48, height: 48, borderRadius: 6, padding: 4, borderWidth: 1.5, borderColor: '#8a7a6a' },
-  avatarIn: { flex: 1, borderRadius: 24, backgroundColor: '#3a5a8a', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#d9a441' },
-  levelBox: { marginLeft: 4, backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 6, borderWidth: 1.5, borderColor: '#6a4a2a', paddingHorizontal: 8, paddingVertical: 3 },
+  avatar: { width: 42, height: 42, borderRadius: 6, padding: 4, borderWidth: 1.5, borderColor: '#8a7a6a' },
+  levelBox: { marginLeft: 4, backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 6, borderWidth: 1.5, borderColor: '#6a4a2a', paddingHorizontal: 6, paddingVertical: 3 },
   levelText: { fontFamily: F.uiBold, color: C.ink, fontSize: 14 },
-  xp: { height: 5, width: 40, borderRadius: 3, backgroundColor: '#3a2a20', marginTop: 2 },
+  xp: { height: 5, width: 34, borderRadius: 3, backgroundColor: '#3a2a20', marginTop: 2 },
   xpFill: { height: 5, borderRadius: 3, backgroundColor: C.gold },
-  side: { position: 'absolute', left: 10, top: 140, gap: 12, zIndex: 2 },
-  medalGlyph: { fontFamily: F.title, fontSize: 24, color: '#fff1d8', ...textShadow },
-  hero: { position: 'absolute', left: '15%', right: '15%', top: 150 },
-  heroGlow: { position: 'absolute', left: '10%', right: '10%', top: '5%', bottom: '25%', borderRadius: 999, backgroundColor: 'rgba(255,230,170,0.35)' },
-  heroName: { position: 'absolute', bottom: 4, left: 0, right: 0, alignItems: 'center' },
-  heroNameText: { fontFamily: F.title, fontSize: 22, color: C.ink, ...textShadow },
-  heroEp: { fontFamily: F.ui, fontSize: 14, color: '#f5e6c8', ...textShadow },
-  bubble: { position: 'absolute', right: 14, maxWidth: 170, backgroundColor: '#f2ece0', borderRadius: 8, borderWidth: 2, borderColor: '#bfb3a0', padding: 10 },
-  bubbleText: { fontFamily: F.ui, fontSize: 16, color: '#3a2a1a', textAlign: 'center' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 12, gap: 12 },
-  cards: { flexDirection: 'row', gap: 10, paddingHorizontal: 18, alignItems: 'stretch' },
-  event: { flex: 1, borderRadius: 6, borderWidth: 2, borderColor: '#8a7a6a', overflow: 'hidden' },
-  eventIn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6 },
-  eventArt: { width: 46, height: 58, borderRadius: 4, overflow: 'hidden' },
-  eventTag: { fontFamily: F.uiBold, fontSize: 10, color: '#fff', backgroundColor: '#c33a2a', alignSelf: 'flex-start', paddingHorizontal: 4, borderRadius: 2 },
-  eventText: { fontFamily: F.uiBold, fontSize: 14, color: C.ink, ...textShadow },
-  daily: { flex: 1, minHeight: 70 },
-  dailyRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dailyTitle: { fontFamily: F.uiBold, fontSize: 16, color: '#fff3e0', ...textShadow },
-  dailySub: { fontFamily: F.ui, fontSize: 13, color: '#ffe8c8' },
+  stage: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 10, marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: 'rgba(26,8,10,0.72)', borderWidth: 1, borderColor: 'rgba(231,181,74,0.5)' },
+  stageTitle: { fontFamily: F.title, fontSize: 16, color: C.goldLight },
+  stageSub: { fontFamily: F.ui, fontSize: 12, color: '#e8d8c0' },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff4a3a' },
+  liveText: { fontFamily: F.uiBold, fontSize: 11, color: '#ffb0a0', letterSpacing: 1 },
+  side: { width: 62, alignItems: 'center', gap: 10, paddingTop: 10 },
+  round: { alignItems: 'center' },
+  roundIn: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: '#5a3014', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  roundLabel: { fontFamily: F.uiBold, fontSize: 11, color: '#fff3e0', marginTop: 1, ...textShadow },
+  eventImg: { width: 80, height: 46 },
+  dot: { position: 'absolute', top: 0, right: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff' },
+  bottom: { paddingBottom: 12, gap: 10 },
+  loot: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, backgroundColor: 'rgba(26,8,10,0.85)', borderWidth: 1.5, borderColor: '#8a5a2a' },
+  lootTitle: { fontFamily: F.title, fontSize: 15, color: C.goldLight },
+  lootRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  lootValue: { fontFamily: F.uiBold, fontSize: 15, color: C.ink, marginRight: 8 },
+  lootBar: { height: 6, borderRadius: 3, backgroundColor: '#3a2a20', overflow: 'hidden' },
+  lootFill: { height: '100%', backgroundColor: C.gold },
+  lootTime: { fontFamily: F.ui, fontSize: 11, color: C.inkDim },
+  harvest: { minWidth: 96, minHeight: 46 },
 });

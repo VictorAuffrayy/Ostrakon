@@ -5,7 +5,8 @@ import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensio
 
 import { RARITY_COLOR } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { awakening, PullResult } from '../game/logic';
+import { heroRank, PullResult } from '../game/logic';
+import { Float, Glow, ND, PopIn, Pulse, Spin } from '../ui/anim';
 import { DECOR, SUMMON } from '../ui/assets';
 import { HeroCard } from '../ui/HeroCard';
 import { Laurel } from '../ui/icons';
@@ -16,17 +17,26 @@ type Step = 'altar' | 'stars' | { reveal: PullResult } | 'recap';
 
 /** Autel de l'offrande (illustration générée). */
 function Altar() {
-  return <Image source={SUMMON.autel} resizeMode="contain" style={{ width: 240, height: 240 }} />;
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Glow style={styles.altarGlow} min={0.15} max={0.55} duration={900} />
+      <Pulse scale={1.03} duration={900}>
+        <Image source={SUMMON.autel} resizeMode="contain" style={{ width: 240, height: 240 }} />
+      </Pulse>
+    </View>
+  );
 }
 
 /** Constellation : dorée pour un ★5, teintée à la couleur de la rareté sinon. */
 function Constellation({ color, big }: { color: string; big: boolean }) {
   return (
+    <PopIn from={0.6}>
     <Image
       source={SUMMON.constellation}
       resizeMode="contain"
       style={{ width: 260, height: 300, tintColor: big ? undefined : color }}
     />
+    </PopIn>
   );
 }
 
@@ -46,7 +56,7 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
 
   useEffect(() => {
     fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    Animated.timing(fade, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: ND }).start();
     if (step === 'altar' || step === 'stars') {
       const t = setTimeout(() => next(), step === 'altar' ? 1100 : 1700);
       return () => clearTimeout(t);
@@ -71,7 +81,7 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
     <Pressable style={StyleSheet.absoluteFill} onPress={() => (step === 'altar' || step === 'stars' ? null : next())}>
       <Backdrop source={DECOR.invocation} width={width} height={height} />
       <LinearGradient colors={['rgba(11,6,20,0.35)', 'rgba(26,6,9,0.55)', 'rgba(26,6,9,0.85)']} style={StyleSheet.absoluteFill} />
-      <View style={[styles.glow, { backgroundColor: glow, opacity: 0.18 }]} />
+      <Glow style={[styles.glow, { backgroundColor: glow }]} min={0.1} max={0.3} duration={2400} />
       {step !== 'recap' && results.length > 1 ? (
         <Shard title="Passer ›" onPress={skip} style={styles.skip} textStyle={{ fontSize: 15 }} />
       ) : null}
@@ -97,7 +107,9 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
             </View>
             <View style={styles.grid}>
               {results.map((r, k) => (
-                <HeroCard key={k} hero={r.hero} width={cardW} isNew={r.isNew} showRole={false} onPress={() => onOpenHero(r.hero.id)} />
+                <PopIn key={k} delay={k * 70} from={0.3}>
+                  <HeroCard hero={r.hero} width={cardW} isNew={r.isNew} showRole={false} onPress={() => onOpenHero(r.hero.id)} />
+                </PopIn>
               ))}
             </View>
             <Text style={styles.hint}>Toucher pour continuer</Text>
@@ -106,19 +118,25 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
           <>
             <Stars n={step.reveal.hero.rarity} size={28} color={RARITY_COLOR[step.reveal.hero.rarity]} />
             <View style={{ marginVertical: 14, alignItems: 'center', justifyContent: 'center' }}>
-              <Image
-                source={SUMMON.eclat}
-                resizeMode="contain"
-                style={[styles.burst, step.reveal.hero.rarity === 5 ? null : { tintColor: RARITY_COLOR[step.reveal.hero.rarity], opacity: 0.6 }]}
-              />
-              <HeroCard
-                hero={step.reveal.hero}
-                width={Math.min(200, width * 0.5)}
-                isNew={step.reveal.isNew}
-                awakening={awakening(state, step.reveal.hero.id)}
-              />
+              <Spin style={styles.burst} duration={14000}>
+                <Image
+                  source={SUMMON.eclat}
+                  resizeMode="contain"
+                  style={[{ width: '100%', height: '100%' }, step.reveal.hero.rarity === 5 ? null : { tintColor: RARITY_COLOR[step.reveal.hero.rarity], opacity: 0.6 }]}
+                />
+              </Spin>
+              <PopIn key={i} from={0.4}>
+                <Float amp={6} duration={3000}>
+                  <HeroCard
+                    hero={step.reveal.hero}
+                    width={Math.min(200, width * 0.5)}
+                    isNew={step.reveal.isNew}
+                    rank={heroRank(state, step.reveal.hero.id)}
+                  />
+                </Float>
+              </PopIn>
             </View>
-            <Text style={styles.name}>{step.reveal.hero.name}</Text>
+            <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit>{step.reveal.hero.name}</Text>
             <Text style={styles.ep}>{step.reveal.hero.epithet}</Text>
             <Text style={styles.quote}>« {step.reveal.hero.line} »</Text>
             <Text style={styles.hint}>Toucher pour continuer</Text>
@@ -130,10 +148,11 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
 }
 
 const styles = StyleSheet.create({
-  burst: { position: 'absolute', width: 460, height: 460 },
+  burst: { position: 'absolute', width: 440, height: 440 },
+  altarGlow: { position: 'absolute', top: 10, width: 150, height: 150, borderRadius: 75, backgroundColor: '#ffb84a' },
   glow: { position: 'absolute', alignSelf: 'center', top: '20%', width: 420, height: 420, borderRadius: 210 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  skip: { position: 'absolute', top: 60, right: 16, zIndex: 2 },
+  skip: { position: 'absolute', top: 54, right: 16, zIndex: 2 },
   hint: { fontFamily: F.ui, fontSize: 17, color: C.inkDim, marginTop: 14, textAlign: 'center' },
   recapTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 },
   recapText: { fontFamily: F.title, fontSize: 30, color: C.goldLight, ...textShadow },

@@ -4,7 +4,8 @@ import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, use
 
 import { CHAPTERS, ENERGY_MAX, LEVELS, TRAIN_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { fight, fmt, team, teamPower, train } from '../game/logic';
+import { fmt, team, teamPower, train } from '../game/logic';
+import { Float, Pulse } from '../ui/anim';
 import { DECOR, ISLAND } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
 import { EnergyIcon, LockIcon, SwordsIcon } from '../ui/icons';
@@ -14,7 +15,7 @@ import { ScreenProps } from './nav';
 
 /** Île flottante d'un chapitre (illustration générée), grisée tant qu'elle est verrouillée. */
 function Island({ index, dim }: { index: number; dim: boolean }) {
-  return <Image source={ISLAND[index]} resizeMode="contain" style={{ width: 190, height: 170, opacity: dim ? 0.45 : 1 }} />;
+  return <Image source={ISLAND[index]} resizeMode="contain" style={{ width: 200, height: 170, opacity: dim ? 0.5 : 1 }} />;
 }
 
 export function HistoireScreen({ go, open, topInset }: ScreenProps) {
@@ -27,11 +28,7 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
   const L = LEVELS[selected];
   const power = teamPower(state);
 
-  const onFight = () => {
-    const r = fight(state, selected);
-    setState(r.state);
-    open({ kind: 'fight', result: r.result });
-  };
+  const onFight = () => open({ kind: 'prep', level: selected });
 
   const chapters = CHAPTERS.map((c, ci) => ({ c, ci })).reverse();
 
@@ -51,8 +48,8 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
               <HeroArt hero={h} width="100%" height="100%" glass={false} />
             </Pressable>
           ))}
-          <View style={styles.stat}><Text style={styles.statLabel}>Puissance</Text><Text style={styles.statValue}>⚔ {fmt(power)}</Text></View>
-          <View style={styles.stat}><Text style={styles.statLabel}>Niveau d'équipe</Text><Text style={styles.statValue}>{state.teamLevel}/80</Text></View>
+          <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Puissance</Text><Text style={styles.statValue}>⚔ {fmt(power)}</Text></View>
+          <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Niv. d'équipe</Text><Text style={styles.statValue}>{state.teamLevel}/80</Text></View>
         </View>
       </View>
 
@@ -74,12 +71,17 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
                 onPress={() => { tap(); setSelected(Math.min(state.progress, levels[levels.length - 1].i)); }}
                 style={{ alignItems: 'center' }}
               >
-                <Island index={ci} dim={locked} />
-                {locked ? <View style={styles.lock}><LockIcon size={30} color="#f2f2f2" /></View> : null}
-                <Text style={styles.islandName}>{c.pantheon === 'all' ? 'Le Néant' : `${c.label}`}</Text>
-                <Text style={styles.islandSub}>
-                  {locked ? 'Verrouillé' : done ? `Complété · ${starsTotal}/${c.levels * 3} ★` : `${c.title} · ${cleared}/${c.levels}`}
-                </Text>
+                <Float amp={7} duration={4200 + (ci % 3) * 600} delay={ci * 250}>
+                  <Island index={ci} dim={locked} />
+                  {locked ? <View style={styles.lock}><LockIcon size={26} color="#f2f2f2" /></View> : null}
+                </Float>
+                {/* Plaque de pierre sous l'île : nom du chapitre et avancement. */}
+                <View style={[styles.plaque, isCurrent && !locked && styles.plaqueOn, locked && { opacity: 0.85 }]}>
+                  <Text style={styles.islandName} numberOfLines={1}>{c.pantheon === 'all' ? 'Le Néant' : c.label}</Text>
+                  <Text style={styles.islandSub} numberOfLines={1}>
+                    {locked ? 'Verrouillé' : done ? `Complété · ${starsTotal}/${c.levels * 3} ★` : `${c.title} · ${cleared}/${c.levels}`}
+                  </Text>
+                </View>
               </Pressable>
               {isCurrent && !locked ? (
                 <View style={styles.nodes}>
@@ -87,15 +89,16 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
                     const avail = i <= state.progress;
                     const on = i === selected;
                     return (
-                      <Pressable
-                        key={i}
-                        disabled={!avail}
-                        onPress={() => { tap(); setSelected(i); }}
-                        style={[styles.node, l.boss && styles.nodeBoss, on && styles.nodeOn, !avail && { opacity: 0.45 }]}
-                      >
-                        <Text style={[styles.nodeText, on && { color: '#3a2410' }]}>{l.boss ? '☠' : `${l.index + 1}`}</Text>
-                        {state.stars[i] ? <Text style={styles.nodeStars}>{'★'.repeat(state.stars[i])}</Text> : null}
-                      </Pressable>
+                      <Pulse key={i} active={on} scale={1.1} duration={1400}>
+                        <Pressable
+                          disabled={!avail}
+                          onPress={() => { tap(); setSelected(i); }}
+                          style={[styles.node, l.boss && styles.nodeBoss, on && styles.nodeOn, !avail && { opacity: 0.45 }]}
+                        >
+                          <Text style={[styles.nodeText, on && { color: '#3a2410' }]}>{l.boss ? '☠' : `${l.index + 1}`}</Text>
+                        </Pressable>
+                        <Text style={styles.nodeStars}>{state.stars[i] ? '★'.repeat(state.stars[i]) : ' '}</Text>
+                      </Pulse>
                     );
                   })}
                 </View>
@@ -107,10 +110,10 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
 
       <View style={styles.bottom}>
         <View style={styles.levelInfo}>
-          <Text style={styles.levelName}>
+          <Text style={styles.levelName} numberOfLines={1}>
             {CHAPTERS[L.chapter].label} · {L.boss ? `Boss : ${L.name}` : `niveau ${L.name}`}
           </Text>
-          <Text style={[styles.need, { color: power >= L.need ? '#2a6a2a' : '#a8301a' }]}>
+          <Text numberOfLines={1} style={[styles.need, { color: power >= L.need ? '#2a6a2a' : '#a8301a' }]}>
             Puissance conseillée {fmt(L.need)} · la vôtre {fmt(power)}
           </Text>
         </View>
@@ -149,16 +152,18 @@ const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#cfc6b6', borderRadius: 4, paddingVertical: 2, alignItems: 'center' },
   statLabel: { fontFamily: F.ui, fontSize: 12, color: '#5a4a3a' },
   statValue: { fontFamily: F.uiBold, fontSize: 18, color: '#2a1a10' },
-  island: { paddingHorizontal: 24, marginBottom: 8 },
-  lock: { position: 'absolute', top: 30, alignSelf: 'center' },
-  islandName: { fontFamily: F.title, fontSize: 20, color: '#1f2a3a', marginTop: -6, textShadowColor: '#fff', textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
-  islandSub: { fontFamily: F.uiBold, fontSize: 14, color: '#2a3a4a', textShadowColor: '#fff', textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
-  nodes: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  island: { paddingHorizontal: 20, marginBottom: 18 },
+  lock: { position: 'absolute', top: 62, alignSelf: 'center', width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(20,20,30,0.55)', alignItems: 'center', justifyContent: 'center' },
+  plaque: { marginTop: -10, minWidth: 150, maxWidth: 230, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(239,232,218,0.92)', borderWidth: 1.5, borderColor: '#bfa36a', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  plaqueOn: { borderColor: C.gold, borderWidth: 2.5, backgroundColor: '#f7eed8' },
+  islandName: { fontFamily: F.title, fontSize: 19, color: '#3a2a1a' },
+  islandSub: { fontFamily: F.uiBold, fontSize: 13, color: '#6a5a4a', marginTop: -2 },
+  nodes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, rowGap: 4, marginTop: 10, alignSelf: 'center', maxWidth: 300 },
   node: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#e9e2d4', borderWidth: 2, borderColor: '#8a7a6a', alignItems: 'center', justifyContent: 'center' },
   nodeBoss: { backgroundColor: '#c0663a', borderColor: '#5a2a12' },
   nodeOn: { backgroundColor: C.gold, borderColor: '#fff', transform: [{ scale: 1.12 }] },
   nodeText: { fontFamily: F.uiBold, fontSize: 18, color: '#3a2a1a' },
-  nodeStars: { position: 'absolute', bottom: -10, fontSize: 9, color: C.goldDark },
+  nodeStars: { fontSize: 10, color: C.goldDark, textAlign: 'center', marginTop: 1, ...textShadow },
   bottom: { backgroundColor: 'rgba(42,12,21,0.92)', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 8 },
   levelInfo: { alignItems: 'center' },
   levelName: { fontFamily: F.uiBold, fontSize: 17, color: C.ink, ...textShadow },

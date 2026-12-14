@@ -13,6 +13,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { GameProvider, useGame } from './src/game/GameProvider';
 import { AgoraScreen } from './src/screens/AgoraScreen';
 import { FightOverlay } from './src/screens/FightOverlay';
+import { PrepOverlay } from './src/screens/PrepOverlay';
 import { HeroSheet } from './src/screens/HeroSheet';
 import { HerosScreen } from './src/screens/HerosScreen';
 import { HistoireScreen } from './src/screens/HistoireScreen';
@@ -32,6 +33,8 @@ function Game() {
   const [overlays, setOverlays] = useState<Exclude<Overlay, null>[]>([]);
   const open = (o: Overlay) => setOverlays((s) => (o ? [...s, o] : s));
   const close = () => setOverlays((s) => s.slice(0, -1));
+  // Remplace l'écran du dessus (préparation → combat → nouvelle préparation).
+  const replace = (o: Exclude<Overlay, null>) => setOverlays((s) => [...s.slice(0, -1), o]);
   const go = (t: Tab) => { setOverlays([]); setTab(t); };
 
   const props = { go, open, topInset: insets.top };
@@ -46,8 +49,10 @@ function Game() {
         <View key={i} style={StyleSheet.absoluteFill}>
           {o.kind === 'summon' ? (
             <SummonOverlay results={o.results} onClose={close} onOpenHero={(id) => open({ kind: 'hero', id })} />
+          ) : o.kind === 'prep' ? (
+            <PrepOverlay level={o.level} topInset={insets.top} onClose={close} onStart={() => replace({ kind: 'fight', level: o.level })} />
           ) : o.kind === 'fight' ? (
-            <FightOverlay result={o.result} onClose={close} />
+            <FightOverlay level={o.level} topInset={insets.top} onClose={close} onRetry={() => replace({ kind: 'prep', level: o.level })} />
           ) : o.kind === 'hero' ? (
             <HeroSheet id={o.id} onClose={close} onPlace={() => go('temple')} />
           ) : (
