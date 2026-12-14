@@ -1,36 +1,87 @@
+import {
+  BarlowSemiCondensed_500Medium,
+  BarlowSemiCondensed_600SemiBold,
+  BarlowSemiCondensed_700Bold,
+  useFonts as useBarlow,
+} from '@expo-google-fonts/barlow-semi-condensed';
+import { Cinzel_700Bold, Cinzel_900Black, useFonts as useCinzel } from '@expo-google-fonts/cinzel';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PROTOTYPE_HTML } from './src/prototypeHtml';
+import { GameProvider, useGame } from './src/game/GameProvider';
+import { AgoraScreen } from './src/screens/AgoraScreen';
+import { FightOverlay } from './src/screens/FightOverlay';
+import { HeroSheet } from './src/screens/HeroSheet';
+import { HerosScreen } from './src/screens/HerosScreen';
+import { HistoireScreen } from './src/screens/HistoireScreen';
+import { Overlay } from './src/screens/nav';
+import { OracleScreen } from './src/screens/OracleScreen';
+import { RatesSheet } from './src/screens/RatesSheet';
+import { SummonOverlay } from './src/screens/SummonOverlay';
+import { TempleScreen } from './src/screens/TempleScreen';
+import { Tab, TabBar } from './src/ui/TabBar';
+import { C, F } from './src/ui/theme';
 
-// Couleur de fond du prototype (--app), pour que les bords de l'écran s'y fondent.
-const BACKGROUND = '#2a0c15';
+function Game() {
+  const insets = useSafeAreaInsets();
+  const { toast } = useGame();
+  const [tab, setTab] = useState<Tab>('temple');
+  // Une pile simple : la fiche d'un héros peut s'ouvrir par-dessus le récapitulatif d'invocation.
+  const [overlays, setOverlays] = useState<Exclude<Overlay, null>[]>([]);
+  const open = (o: Overlay) => setOverlays((s) => (o ? [...s, o] : s));
+  const close = () => setOverlays((s) => s.slice(0, -1));
+  const go = (t: Tab) => { setOverlays([]); setTab(t); };
+
+  const props = { go, open, topInset: insets.top };
+  const Screen = { temple: TempleScreen, heros: HerosScreen, oracle: OracleScreen, histoire: HistoireScreen, agora: AgoraScreen }[tab];
+
+  return (
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <View style={{ flex: 1 }}><Screen {...props} /></View>
+      <TabBar tab={tab} onChange={go} bottomInset={insets.bottom} />
+      {overlays.map((o, i) => (
+        <View key={i} style={StyleSheet.absoluteFill}>
+          {o.kind === 'summon' ? (
+            <SummonOverlay results={o.results} onClose={close} onOpenHero={(id) => open({ kind: 'hero', id })} />
+          ) : o.kind === 'fight' ? (
+            <FightOverlay result={o.result} onClose={close} />
+          ) : o.kind === 'hero' ? (
+            <HeroSheet id={o.id} onClose={close} onPlace={() => go('temple')} />
+          ) : (
+            <RatesSheet onClose={close} topInset={insets.top} />
+          )}
+        </View>
+      ))}
+      {toast ? (
+        <View pointerEvents="none" style={[styles.toast, { bottom: insets.bottom + 100 }]}>
+          <Text style={styles.toastText}>{toast}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export default function App() {
+  const [cinzel] = useCinzel({ Cinzel_700Bold, Cinzel_900Black });
+  const [barlow] = useBarlow({ BarlowSemiCondensed_500Medium, BarlowSemiCondensed_600SemiBold, BarlowSemiCondensed_700Bold });
+  if (!cinzel || !barlow) return <View style={styles.root} />;
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <StatusBar style="light" />
-        <WebView
-          style={styles.webview}
-          // Une adresse de base donne une origine à la page : sans elle, la sauvegarde (localStorage) ne marche pas.
-          source={{ html: PROTOTYPE_HTML, baseUrl: 'https://ostrakon.local/' }}
-          originWhitelist={['*']}
-          domStorageEnabled
-          javaScriptEnabled
-          bounces={false}
-          overScrollMode="never"
-          setSupportMultipleWindows={false}
-          allowsBackForwardNavigationGestures={false}
-        />
-      </SafeAreaView>
+      <GameProvider>
+        <Game />
+      </GameProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BACKGROUND },
-  webview: { flex: 1, backgroundColor: BACKGROUND },
+  root: { flex: 1, backgroundColor: C.wine },
+  toast: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
+  toastText: {
+    fontFamily: F.uiBold, fontSize: 16, color: C.ink, backgroundColor: 'rgba(26,6,9,0.94)', borderColor: C.gold, borderWidth: 1.5,
+    borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, overflow: 'hidden', textAlign: 'center',
+  },
 });

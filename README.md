@@ -11,7 +11,7 @@ Le joueur incarne l'Oracle. Le Voile qui séparait les mondes des dieux s'est d�
 | [`docs/GDD.md`](docs/GDD.md) | Game design document : histoire, roster, combat, gacha, économie, conformité, budget |
 | [`docs/visuels/`](docs/visuels/) | Maquettes et planches de direction artistique |
 | [`prototype/index.html`](prototype/index.html) | Prototype web jouable (invocation, collection, histoire, boutique simulée) |
-| [`app/`](app/) | App Expo qui affiche le prototype sur téléphone |
+| [`app/`](app/) | Jeu mobile en React Native (Expo), à tester avec Expo Go |
 
 ## Lancer le prototype
 
@@ -19,15 +19,17 @@ Ouvrir `prototype/index.html` dans un navigateur. Aucune installation n'est néc
 
 Les achats de la boutique sont simulés : aucun paiement réel n'est possible.
 
-### Sur téléphone avec Expo Go
+## App mobile (Expo)
 
-L'app Expo du dossier `app/` affiche le prototype dans une WebView.
+Le dossier `app/` contient le jeu en React Native, construit d'après les maquettes : Temple, Héros et fiche héros, Oracle et animation d'invocation, carte de l'Axis et combat, Agora. La logique de jeu (taux, pitié, 50/50, histoire, boutique simulée) est dans `app/src/game/`, l'interface dans `app/src/ui/` et `app/src/screens/`.
 
 ```bash
-cd app && npm install && npm start
+cd app && npm install && npx expo start --tunnel ngrok
 ```
 
-Scanner le QR code avec l'appareil photo (iPhone) ou avec Expo Go (Android). Le téléphone et l'ordinateur doivent être sur le même Wi-Fi ; sinon, lancer `npx expo start --tunnel`. Chaque `npm start` recopie `prototype/index.html` dans l'app.
+Scanner le QR code avec l'appareil photo (iPhone) ou avec Expo Go (Android). Sur le même Wi-Fi, `npx expo start` suffit. Pour un aperçu dans le navigateur : `npx expo start --web`.
+
+Les personnages et les boss sont des silhouettes provisoires : les illustrations 2D restent à produire.
 
 ## Direction artistique
 
