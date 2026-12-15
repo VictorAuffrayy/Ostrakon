@@ -1,221 +1,245 @@
-// Fiche d'un héros : illustration dans un cadre à méandres, stèle de marbre en dessous.
+// Fiche d'un héros, mise en scène : le héros en pied sur l'arène de son panthéon, ses compétences
+// en médaillons de part et d'autre, flèches pour passer au héros voisin, puis la stèle de progression
+// (niveau en direct ; ascension et histoire dans des panneaux qui s'ouvrent par-dessus).
 import { LinearGradient } from 'expo-linear-gradient';
-import { isValidElement, useState } from 'react';
+import { isValidElement, ReactNode, useState } from 'react';
 import { Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BASE_RANK, HERO_BY_ID, CONCORD_UNLOCK, LEVEL_CAP, MAX_RANK, PANTHEONS, RANKS, Role } from '../game/data';
+import { BASE_RANK, CONCORD_UNLOCK, HERO_BY_ID, LEVEL_CAP, MAX_RANK, PANTHEONS, RANKS, ROSTER, Role } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { ascend, ascendCheck, concordOpen, fmt, heroLevel, heroPower, heroRank, isSynced, levelCheck, levelUp, rankUnlocked, spareCopies, unlockLabel } from '../game/logic';
-import { FadeIn, PopIn, Pulse, Spin } from '../ui/anim';
-import { ICON, SKILL, SUMMON } from '../ui/assets';
-import { RankStars, rankFrame } from '../ui/HeroCard';
+import {
+  ascend, ascendCheck, concordOpen, fmt, heroPower, heroRank, isSynced, levelCheck, levelUp, rankUnlocked, spareCopies, unlockLabel,
+} from '../game/logic';
+import { FadeIn, Float, Glow, PopIn, Pulse, Spin } from '../ui/anim';
+import { ARENA, ICON, SKILL, SUMMON } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
-import { IchorIcon, PantheonMedal } from '../ui/icons';
-import { GoldPlate, MarbleChip, Meander, Shard, tap } from '../ui/kit';
-import { C, F } from '../ui/theme';
+import { RankStars, rankFrame } from '../ui/HeroCard';
+import { IchorIcon, Laurel, PantheonMedal } from '../ui/icons';
+import { GoldPlate, Meander, Shard, tap } from '../ui/kit';
+import { C, F, FILL, textShadow } from '../ui/theme';
 
-const TABS = ['Compétences', 'Reliques', 'Histoire'] as const;
-
-const SKILLS: Record<string, [string, string][]> = {
+const SKILLS: Record<Role, [string, string][]> = {
   Attaquant: [['Frappe', 'Gros dégâts sur une cible.'], ['Assaut', 'Frappe deux fois la même cible.'], ['Ultime', 'Coup décisif, plus fort sur une cible affaiblie.']],
   Fléau: [['Frappe', 'Dégâts sur une cible.'], ['Onde', 'Touche tous les ennemis.'], ['Ultime', 'Dégâts de zone et effet dans la durée.']],
   Gardien: [['Frappe', 'Dégâts légers et provocation.'], ['Rempart', "Protège l'allié le plus faible."], ['Ultime', "Bouclier sur toute l'équipe."]],
   Soigneur: [['Frappe', 'Dégâts légers.'], ['Soin', "Rend des PV à l'allié le plus blessé."], ['Ultime', "Soigne toute l'équipe et retire les malus."]],
   Oracle: [['Frappe', 'Dégâts légers.'], ['Présage', "Renforce l'attaque d'un allié."], ['Ultime', "Donne un tour d'avance à l'équipe."]],
 };
-
 const ROLE_KEY: Record<Role, string> = { Attaquant: 'att', 'Fléau': 'fle', Gardien: 'gar', Soigneur: 'soi', Oracle: 'ora' };
 
-/** Icône de la i-ème compétence du rôle (illustrations générées, 3 par rôle). */
-function SkillIcon({ role, i }: { role: Role; i: number }) {
-  return <Image source={SKILL[ROLE_KEY[role]][i]} resizeMode="contain" style={{ width: 64, height: 64 }} />;
-}
+type Panel = 'ascension' | 'histoire' | null;
 
 export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () => void; onPlace: () => void }) {
   const { state, setState, showToast } = useGame();
-  const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Compétences');
-  const hero = HERO_BY_ID[id];
-  const p = PANTHEONS[hero.pantheon];
-  const skills = SKILLS[hero.role];
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [curId, setCurId] = useState(id);
+  const [skill, setSkill] = useState<number | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [burst, setBurst] = useState<number | null>(null);
+
+  const hero = HERO_BY_ID[curId];
+  const owned = !!state.owned[hero.id];
+  // Les flèches parcourent les héros possédés (ou tout le roster pour un héros pas encore invoqué).
+  const list = (state.owned[id] ? ROSTER.filter((h) => state.owned[h.id]) : ROSTER).map((h) => h.id);
+  const at = Math.max(0, list.indexOf(curId));
+  const step = (d: number) => { tap(); setSkill(null); setCurId(list[(at + d + list.length) % list.length]); };
+
   const rank = heroRank(state, hero.id);
   const R = RANKS[rank];
-  const check = ascendCheck(state, hero.id);
-  const next = check.next != null ? RANKS[check.next] : null;
-  const owned = !!state.owned[hero.id];
+  const frame = rankFrame(rank);
+  const pc = PANTHEONS[hero.pantheon].color;
+  const skills = SKILLS[hero.role];
   const lv = levelCheck(state, hero.id);
-  const synced = isSynced(state, hero.id);
+  const check = ascendCheck(state, hero.id);
+
   const doLevel = (n: number) => {
     const r = levelUp(state, hero.id, n);
     if (r.gained) setState(r.state);
     showToast(r.message);
   };
-  // Animation d'ascension : affichée quelques instants après un passage de rang.
-  const [burst, setBurst] = useState<number | null>(null);
-
   const doAscend = () => {
     const r = ascend(state, hero.id);
     if (!r.ok) return showToast(r.message);
     setState(r.state);
+    setPanel(null);
     setBurst(heroRank(r.state, hero.id));
     setTimeout(() => setBurst(null), 2200);
   };
 
-  // Échelle complète, identique pour tous ; les rangs sous le point de départ natif sont déjà acquis.
-  const ladder = Array.from({ length: MAX_RANK[hero.rarity] + 1 }, (_, k) => k);
-  const base = BASE_RANK[hero.rarity];
+  // Scène : tout ce qui reste entre l'en-tête et la stèle du bas.
+  const headerH = insets.top + 86;
+  const bottomH = owned ? 236 : 150;
+  const stageH = Math.max(220, height - headerH - bottomH);
+  const medal = Math.min(64, width * 0.16);
+  // Illustrations de 900 px de haut, larges de 0,54 à 0,77 fois la hauteur : on cale la figurine par la hauteur.
+  const artH = Math.min(stageH - 22, (width - medal * 2 - 30) / 0.66);
+  const artW = artH * 0.66;
+  const nameSize = Math.min(32, (width - 130) / (hero.name.length * 0.72));
+
+  // Médaillons : Ultime en haut à gauche, les deux autres compétences en arc à droite et en bas à gauche.
+  const slots: { i: number; left?: number; right?: number; top: number }[] = [
+    { i: 2, left: 14, top: stageH * 0.1 },
+    { i: 0, left: 26, top: stageH * 0.42 },
+    { i: 1, right: 14, top: stageH * 0.1 },
+  ];
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <ScrollView style={{ flex: 1, backgroundColor: '#3a1018' }} contentContainerStyle={{ paddingBottom: 30 }}>
-        <View style={{ height: width * 0.95 }}>
-          <LinearGradient colors={['#8a2a1a', '#c0663a', '#6a1a10']} style={StyleSheet.absoluteFill} />
-          <View style={styles.frame}>
-            <HeroArt hero={hero} width="100%" height="100%" fit="full" />
-          </View>
-          <Meander height={14} color="#c0663a" bg="#3a1018" style={styles.frameTop} />
-        </View>
-        <View style={styles.stele}>
-          <View style={[styles.starsCap, { borderColor: rankFrame(rank).border }]}>
-            <RankStars rank={rank} size={30} />
-          </View>
-          <Meander height={10} color="#bfb3a0" />
-          <Text style={styles.name}>{hero.name}</Text>
-          <Text style={styles.ep}>{hero.epithet}</Text>
-          <View style={styles.chips}>
-            <MarbleChip label={p.name} style={styles.chip} />
-            <MarbleChip label={hero.role} style={styles.chip} />
-            <MarbleChip label={R.name} style={styles.chip} />
-            {owned ? <MarbleChip label={`Niveau ${heroLevel(state, hero.id)}`} style={styles.chip} /> : null}
-            <MarbleChip label={`Puissance ${fmt(heroPower(state, hero))}`} style={styles.chip} />
-          </View>
-          <View style={styles.quoteBox}><Text style={styles.quote}>« {hero.line} »</Text></View>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.wineDeep }]}>
+      <Image source={ARENA[hero.pantheon]} resizeMode="cover" style={{ position: 'absolute', width, height }} />
+      <LinearGradient
+        colors={['rgba(20,8,10,0.92)', 'rgba(20,8,10,0.35)', 'rgba(20,8,10,0.25)', 'rgba(20,8,10,0.95)']}
+        locations={[0, 0.22, 0.6, 0.8]}
+        style={StyleSheet.absoluteFill}
+      />
 
-          {/* Niveau : plafonné par le rang ; percée (éclats) tous les 10 niveaux. */}
-          {owned ? (
-            <View style={styles.asc}>
-              <Text style={styles.ascTitle}>Niveau {lv.lvl} <Text style={styles.capText}>/ {lv.cap}</Text></Text>
+      {/* En-tête : rang, nom, épithète, étoiles */}
+      <View style={[styles.header, { paddingTop: insets.top + 8, height: headerH }]}>
+        <Text style={[styles.rankName, { color: R.color }]}>{owned ? R.name : 'Pas encore invoqué'}</Text>
+        <Text style={[styles.name, { fontSize: nameSize }]} numberOfLines={1}>{hero.name}</Text>
+        <Text style={styles.epithet} numberOfLines={1}>{hero.epithet}</Text>
+      </View>
+
+      {/* Scène */}
+      <View style={{ height: stageH }}>
+        <Glow style={[styles.halo, { width: artW * 1.3, height: artW * 1.3, borderRadius: artW, left: (width - artW * 1.3) / 2, top: stageH - 22 - artH * 0.62 - artW * 0.65, backgroundColor: pc }]} min={0.18} max={0.38} duration={3000} />
+        <Spin style={[styles.rays, { width: artW * 1.5, height: artW * 1.5, left: (width - artW * 1.5) / 2, top: stageH - 22 - artH * 0.62 - artW * 0.75 }]} duration={40000}>
+          <Image source={SUMMON.constellation} resizeMode="contain" style={{ width: '100%', height: '100%', opacity: 0.25 }} />
+        </Spin>
+        <View style={[styles.pedestal, { width: artW * 0.85, left: (width - artW * 0.85) / 2, top: stageH - 36 }]} />
+        <FadeIn key={hero.id} from={8} duration={300} style={{ position: 'absolute', left: 0, right: 0, top: stageH - 22 - artH, height: artH }}>
+          <Float amp={3} duration={3600}>
+            <View style={{ width, height: artH, opacity: owned ? 1 : 0.55 }}>
+              <HeroArt hero={hero} width="100%" height="100%" bare />
+            </View>
+          </Float>
+        </FadeIn>
+
+        {slots.map(({ i, left, right, top }) => (
+          <Pressable
+            key={i}
+            onPress={() => { tap(); setSkill(skill === i ? null : i); }}
+            style={[styles.skill, { left, right, top, width: medal, height: medal, borderRadius: medal / 2 }, skill === i && { borderColor: C.goldLight }]}
+          >
+            <Image source={SKILL[ROLE_KEY[hero.role]][i]} resizeMode="contain" style={{ width: medal * 0.86, height: medal * 0.86 }} />
+            <Text style={styles.skillName} numberOfLines={1}>{skills[i][0]}</Text>
+          </Pressable>
+        ))}
+
+        <Pressable onPress={() => { tap(); setSkill(null); setPanel('histoire'); }} style={[styles.quote, { right: 14, top: stageH * 0.42 }]}>
+          <Text style={styles.quoteMark}>«</Text>
+          <Text style={styles.quoteLabel}>Histoire</Text>
+        </Pressable>
+
+        {list.length > 1 ? (
+          <>
+            <Pressable onPress={() => step(-1)} style={[styles.arrow, { left: 6, top: stageH * 0.68 }]} accessibilityLabel="Héros précédent">
+              <Text style={styles.arrowText}>‹</Text>
+            </Pressable>
+            <Pressable onPress={() => step(1)} style={[styles.arrow, { right: 6, top: stageH * 0.68 }]} accessibilityLabel="Héros suivant">
+              <Text style={styles.arrowText}>›</Text>
+            </Pressable>
+          </>
+        ) : null}
+
+        {skill != null ? (
+          <PopIn from={0.85} style={styles.bubble}>
+            <Text style={styles.bubbleName}>{skills[skill][0]}</Text>
+            <Text style={styles.bubbleDesc}>{skills[skill][1]}</Text>
+          </PopIn>
+        ) : null}
+      </View>
+
+      {/* Puissance entre lauriers, entourée du panthéon et du rôle */}
+      <View style={styles.powerRow}>
+        <View style={styles.tagCol}>
+          <PantheonMedal id={hero.pantheon} size={30} />
+          <Text style={styles.tagText}>{PANTHEONS[hero.pantheon].name}</Text>
+        </View>
+        <View style={styles.powerPlate}>
+          <Laurel size={22} />
+          <Text style={styles.power}>⚔ {fmt(heroPower(state, hero))}</Text>
+          <Laurel size={22} flip />
+        </View>
+        <View style={styles.tagCol}>
+          <View style={[styles.roleGem, { borderColor: frame.border }]}><RankStars rank={rank} size={11} /></View>
+          <Text style={styles.tagText}>{hero.role}</Text>
+        </View>
+      </View>
+
+      {/* Stèle : niveau et actions */}
+      <View style={[styles.stele, { paddingBottom: insets.bottom + 10 }]}>
+        <Meander height={8} color="#bfb3a0" />
+        {owned ? (
+          <>
+            <View style={styles.lvRow}>
+              <Text style={styles.lvText}>Niv. {lv.lvl}<Text style={styles.lvCap}> / {lv.cap}</Text></Text>
               <View style={styles.lvBar}><View style={[styles.lvFill, { width: `${(lv.lvl / lv.cap) * 100}%` }]} /></View>
-              {synced ? <Text style={styles.synced}>Aligné sur le Cercle de Concorde (vos 5 meilleurs héros)</Text> : null}
-              {lv.capped ? (
-                <Text style={styles.missing}>
-                  Plafond du rang {R.name}.{check.next != null ? ` Au rang ${RANKS[check.next].name}, le plafond passe à ${LEVEL_CAP[check.next]}.` : ''}
-                </Text>
-              ) : (
-                <>
-                  <View style={styles.costs}>
-                    <Cost icon={ICON.or} label="Or" have={state.gold} need={lv.gold} />
-                    <Cost icon={<IchorIcon size={34} />} label="Ichor" have={state.ichor} need={lv.ichor} />
-                    {lv.shards ? <Cost icon={ICON.eclats} label="Percée" have={state.shards} need={lv.shards} /> : null}
-                  </View>
-                  <View style={styles.lvButtons}>
-                    <Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} style={{ flex: 1 }} />
-                    <Shard title="+10" color="#a8301a" onPress={() => doLevel(10)} disabled={!lv.ok} style={{ flex: 0.6 }} />
-                  </View>
-                  {!lv.ok ? <Text style={styles.missing}>{lv.missing} L'ichor vient du butin, des combats et de l'entraînement.</Text> : null}
-                </>
-              )}
-              {!concordOpen(state) ? <Text style={styles.hint}>Cercle de Concorde (partage de niveau) : {unlockLabel(CONCORD_UNLOCK)}.</Text> : null}
             </View>
-          ) : null}
-
-          {/* Ascension : échelle des rangs, coût du suivant, bouton. */}
-          {owned ? (
-            <View style={styles.asc}>
-              <Text style={styles.ascTitle}>Ascension</Text>
-              <View style={styles.ladder}>
-                {ladder.map((k) => {
-                  const fr = rankFrame(k);
-                  const done = k <= rank;
-                  const native = k < base;
-                  return (
-                    <View key={k} style={styles.step}>
-                      <LinearGradient
-                        colors={fr.outer as unknown as [string, string]}
-                        style={[styles.stepGem, { borderColor: fr.border, opacity: native ? 0.55 : done ? 1 : 0.35 }, k === rank && styles.stepOn]}
-                      >
-                        {RANKS[k].plus ? <Text style={styles.stepPlus}>+</Text> : null}
-                      </LinearGradient>
-                      {!rankUnlocked(state, k) && k > rank ? <Text style={styles.stepLock}>🔒</Text> : null}
-                    </View>
-                  );
-                })}
-              </View>
-              <Text style={styles.hint}>Départ d'un héros ★{hero.rarity} : {RANKS[base].name} · rang max pour tous : {RANKS[MAX_RANK[hero.rarity]].name}</Text>
-              {next ? (
-                <>
-                  <View style={styles.ascRow}>
-                    <View style={[styles.rankTag, { backgroundColor: rankFrame(rank).plate, borderColor: rankFrame(rank).border }]}>
-                      <Text style={[styles.rankTagText, { color: rankFrame(rank).name }]}>{R.name}</Text>
-                    </View>
-                    <Text style={styles.arrow}>➜</Text>
-                    <View style={[styles.rankTag, { backgroundColor: rankFrame(check.next!).plate, borderColor: rankFrame(check.next!).border }]}>
-                      <Text style={[styles.rankTagText, { color: rankFrame(check.next!).name }]}>{next.name}</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.ascPower}>
-                    Puissance de base {fmt(R.power)} ➜ <Text style={{ color: '#2a7a2a' }}>{fmt(next.power)}</Text>
-                  </Text>
-                  <Text style={[styles.ascPower, { marginTop: -6 }]}>
-                    Niveau max {LEVEL_CAP[rank]} ➜ <Text style={{ color: '#2a7a2a' }}>{LEVEL_CAP[check.next!]}</Text>
-                  </Text>
-                  <View style={styles.costs}>
-                    <Cost icon={ICON.eveil} label="Exemplaires" have={spareCopies(state, hero.id)} need={check.copies} />
-                    <Cost icon={ICON.or} label="Or" have={state.gold} need={check.gold} />
-                    <Cost icon={ICON.eclats} label="Éclats" have={state.shards} need={check.shards} />
-                  </View>
-                  {check.locked ? (
-                    <View style={styles.lockBox}>
-                      <Text style={styles.lockTitle}>🔒 Rang {next.name} verrouillé</Text>
-                      <Text style={styles.lockText}>Débloqué en avançant dans l'histoire : {check.locked}.</Text>
-                    </View>
-                  ) : (
-                    <Pulse active={check.ok} scale={1.04} duration={1200}>
-                      <GoldPlate title={`Élever au rang ${next.name}`} onPress={doAscend} disabled={!check.ok} size="m" style={{ marginHorizontal: 16 }} />
-                    </Pulse>
-                  )}
-                  {!check.ok && check.missing ? <Text style={styles.missing}>{check.missing} Les exemplaires viennent des invocations en double ; chaque rang en demande un de plus.</Text> : null}
-                </>
-              ) : (
-                <Text style={styles.maxed}>Rang Divin atteint : le sommet pour tous les héros.</Text>
-              )}
-            </View>
-          ) : null}
-          <View style={styles.tabs}>
-            {TABS.map((t) => (
-              <Pressable key={t} onPress={() => { tap(); setTab(t); }} style={[styles.tab, tab === t && styles.tabOn]}>
-                <Text style={[styles.tabText, tab === t && { color: '#3a2410' }]}>{t}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.tabBody}>
-            {tab === 'Compétences' ? (
-              <View style={styles.skills}>
-                {skills.map(([name, desc], i) => (
-                  <View key={name} style={styles.skill}>
-                    <SkillIcon role={hero.role} i={i} />
-                    <Text style={styles.skillName}>{name}</Text>
-                    <Text style={styles.skillDesc}>{desc}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : tab === 'Reliques' ? (
-              <Text style={styles.body}>Deux emplacements de reliques (armes et talismans mythiques). Elles se gagnent en jouant, jamais contre de l'argent réel.</Text>
+            {isSynced(state, hero.id) ? <Text style={styles.synced}>Aligné sur le Cercle de Concorde</Text> : null}
+            {lv.capped ? (
+              <Text style={styles.missing}>
+                Plafond du rang {R.name}.{check.next != null ? ` Ascension au rang ${RANKS[check.next].name} : niveau max ${LEVEL_CAP[check.next]}.` : ''}
+              </Text>
             ) : (
-              <Text style={styles.body}>Trois courtes scènes tirées du mythe de {hero.name}, débloquées en jouant avec ce héros. À écrire.</Text>
+              <View style={styles.costs}>
+                <Cost icon={ICON.or} have={state.gold} need={lv.gold} />
+                <Cost icon={<IchorIcon size={22} />} have={state.ichor} need={lv.ichor} />
+                {lv.shards ? <Cost icon={ICON.eclats} have={state.shards} need={lv.shards} /> : null}
+              </View>
             )}
-          </View>
-          <GoldPlate
-            title={state.favorite === hero.id ? 'Au Temple' : 'Placer au Temple'}
-            onPress={() => { setState({ ...state, favorite: hero.id }); showToast(`${hero.name} vous attend au Temple.`); onPlace(); }}
-            style={{ marginHorizontal: 30, marginTop: 8 }}
-          />
-        </View>
-      </ScrollView>
-      <Pressable onPress={() => { tap(); onClose(); }} style={styles.close} accessibilityLabel="Fermer">
-        <Text style={styles.closeText}>✕</Text>
+            <View style={styles.btnRow}>
+              <Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} style={{ flex: 1 }} />
+              <Shard title="+10" color="#a8301a" onPress={() => doLevel(10)} disabled={!lv.ok} style={{ flex: 0.55 }} />
+              <Pulse active={check.ok} scale={1.05} duration={1200} style={{ flex: 1 }}>
+                <Shard title="Ascension" color={check.ok ? '#3a8a3a' : C.blue} onPress={() => setPanel('ascension')} />
+                {check.ok ? <View style={styles.dot} /> : null}
+              </Pulse>
+            </View>
+            <View style={styles.btnRow}>
+              <GoldPlate
+                title={state.favorite === hero.id ? 'Au Temple ✓' : 'Placer au Temple'}
+                size="s"
+                style={{ flex: 1 }}
+                onPress={() => { setState({ ...state, favorite: hero.id }); showToast(`${hero.name} vous attend au Temple.`); onPlace(); }}
+              />
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.locked}>{"Invoquez ce héros à l'Oracle pour le faire combattre."}</Text>
+            <Text style={styles.quoteLine}>« {hero.line} »</Text>
+          </>
+        )}
+      </View>
+
+      <Pressable onPress={() => { tap(); onClose(); }} style={[styles.back, { top: insets.top + 10 }]} accessibilityLabel="Fermer">
+        <Text style={styles.backText}>‹</Text>
       </Pressable>
-      <View style={styles.medal}><PantheonMedal id={hero.pantheon} size={44} /></View>
+
+      {panel ? (
+        <View style={StyleSheet.absoluteFill}>
+          <Pressable style={[FILL, { backgroundColor: 'rgba(10,4,6,0.7)' }]} onPress={() => setPanel(null)} />
+          <PopIn from={0.9} style={[styles.sheet, { marginTop: insets.top + 60, maxHeight: height - insets.top - 120 }]}>
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>{panel === 'ascension' ? 'Ascension' : `Histoire · ${hero.name}`}</Text>
+              <Pressable onPress={() => setPanel(null)} style={styles.sheetClose} accessibilityLabel="Fermer"><Text style={styles.sheetCloseText}>✕</Text></Pressable>
+            </View>
+            <Meander height={8} color="#bfb3a0" />
+            <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+              {panel === 'ascension' ? <AscensionBody heroId={hero.id} onAscend={doAscend} /> : (
+                <>
+                  <Text style={styles.storyQuote}>« {hero.line} »</Text>
+                  <Text style={styles.storyText}>
+                    Trois courtes scènes tirées du mythe de {hero.name}, débloquées en jouant avec ce héros. À écrire.
+                  </Text>
+                </>
+              )}
+            </ScrollView>
+          </PopIn>
+        </View>
+      ) : null}
 
       {burst != null ? (
         <View pointerEvents="none" style={styles.burstWrap}>
@@ -234,72 +258,178 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
   );
 }
 
-/** Une ligne de coût : icône, possédé / requis (en rouge s'il en manque). */
-function Cost({ icon, label, have, need }: { icon: ImageSourcePropType | React.ReactElement; label: string; have: number; need: number }) {
+/** Contenu du panneau d'ascension : échelle des rangs, rang suivant, coûts, bouton. */
+function AscensionBody({ heroId, onAscend }: { heroId: string; onAscend: () => void }) {
+  const { state } = useGame();
+  const hero = HERO_BY_ID[heroId];
+  const rank = heroRank(state, heroId);
+  const R = RANKS[rank];
+  const check = ascendCheck(state, heroId);
+  const next = check.next != null ? RANKS[check.next] : null;
+  const base = BASE_RANK[hero.rarity];
+  const ladder = Array.from({ length: MAX_RANK[hero.rarity] + 1 }, (_, k) => k);
+  return (
+    <>
+      <View style={styles.ladder}>
+        {ladder.map((k) => {
+          const fr = rankFrame(k);
+          const done = k <= rank;
+          return (
+            <View key={k} style={{ alignItems: 'center' }}>
+              <LinearGradient
+                colors={fr.outer as unknown as [string, string]}
+                style={[styles.stepGem, { borderColor: fr.border, opacity: k < base ? 0.55 : done ? 1 : 0.35 }, k === rank && styles.stepOn]}
+              >
+                {RANKS[k].plus ? <Text style={styles.stepPlus}>+</Text> : null}
+              </LinearGradient>
+              {!rankUnlocked(state, k) && k > rank ? <Text style={styles.stepLock}>🔒</Text> : null}
+            </View>
+          );
+        })}
+      </View>
+      <Text style={styles.hint}>{"Départ d'un héros"} ★{hero.rarity} : {RANKS[base].name} · rang max : {RANKS[MAX_RANK[hero.rarity]].name}</Text>
+      {next ? (
+        <>
+          <View style={styles.ascRow}>
+            <RankTag rank={rank} />
+            <Text style={styles.arrowSmall}>➜</Text>
+            <RankTag rank={check.next!} />
+          </View>
+          <Text style={styles.ascLine}>Puissance de base {fmt(R.power)} ➜ <Text style={{ color: '#2a7a2a' }}>{fmt(next.power)}</Text></Text>
+          <Text style={styles.ascLine}>Niveau max {LEVEL_CAP[rank]} ➜ <Text style={{ color: '#2a7a2a' }}>{LEVEL_CAP[check.next!]}</Text></Text>
+          <View style={styles.costs}>
+            <Cost icon={ICON.eveil} label="Exemplaires" have={spareCopies(state, heroId)} need={check.copies} />
+            <Cost icon={ICON.or} label="Or" have={state.gold} need={check.gold} />
+            <Cost icon={ICON.eclats} label="Éclats" have={state.shards} need={check.shards} />
+          </View>
+          {check.locked ? (
+            <View style={styles.lockBox}>
+              <Text style={styles.lockTitle}>🔒 Rang {next.name} verrouillé</Text>
+              <Text style={styles.lockText}>{`Débloqué en avançant dans l'histoire : ${check.locked}.`}</Text>
+            </View>
+          ) : (
+            <Pulse active={check.ok} scale={1.04} duration={1200}>
+              <GoldPlate title={`Élever au rang ${next.name}`} onPress={onAscend} disabled={!check.ok} size="m" />
+            </Pulse>
+          )}
+          {!check.ok && check.missing ? <Text style={styles.missing}>{check.missing} Les exemplaires viennent des invocations en double.</Text> : null}
+        </>
+      ) : (
+        <Text style={styles.maxed}>Rang Divin atteint : le sommet pour tous les héros.</Text>
+      )}
+      {!concordOpen(state) ? <Text style={styles.hint}>Cercle de Concorde (partage de niveau) : {unlockLabel(CONCORD_UNLOCK)}.</Text> : null}
+    </>
+  );
+}
+
+function RankTag({ rank }: { rank: number }) {
+  const f = rankFrame(rank);
+  return (
+    <View style={[styles.rankTag, { backgroundColor: f.plate, borderColor: f.border }]}>
+      <Text style={[styles.rankTagText, { color: f.name }]}>{RANKS[rank].name}</Text>
+    </View>
+  );
+}
+
+/** Coût : icône, possédé / requis (en rouge s'il en manque). */
+function Cost({ icon, label, have, need }: { icon: ImageSourcePropType | ReactNode; label?: string; have: number; need: number }) {
   const ok = have >= need;
   return (
     <View style={styles.cost}>
-      {isValidElement(icon) ? icon : <Image source={icon as ImageSourcePropType} resizeMode="contain" style={{ width: 34, height: 34 }} />}
-      <Text style={styles.costLabel}>{label}</Text>
+      {isValidElement(icon) ? icon : <Image source={icon as ImageSourcePropType} resizeMode="contain" style={{ width: label ? 34 : 22, height: label ? 34 : 22 }} />}
+      {label ? <Text style={styles.costLabel}>{label}</Text> : null}
       <Text style={[styles.costValue, { color: ok ? '#2a6a2a' : '#b02a1a' }]}>{fmt(have)} / {fmt(need)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  frame: { position: 'absolute', top: 30, left: 18, right: 18, bottom: 0, borderWidth: 3, borderColor: '#7a2a14', overflow: 'hidden' },
-  frameTop: { position: 'absolute', top: 0, left: 0, right: 0 },
-  stele: { backgroundColor: '#efe8da', marginHorizontal: 10, marginTop: -14, borderRadius: 4, borderWidth: 3, borderColor: '#bfa36a', paddingBottom: 18 },
-  starsCap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginTop: -22, backgroundColor: '#3a1018', paddingHorizontal: 16, paddingVertical: 4, borderRadius: 6, borderWidth: 2, borderColor: '#bfb3a0' },
-  asc: { marginHorizontal: 12, marginTop: 12, padding: 10, borderRadius: 8, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#bfa36a', gap: 8 },
-  ascTitle: { fontFamily: F.title, fontSize: 20, color: '#9a2a1a', textAlign: 'center' },
-  ladder: { flexDirection: 'row', justifyContent: 'center', gap: 5 },
-  step: { alignItems: 'center' },
+  header: { alignItems: 'center', paddingHorizontal: 60 },
+  rankName: { fontFamily: F.uiBold, fontSize: 15, letterSpacing: 1, ...textShadow },
+  name: { fontFamily: F.titleBlack, fontSize: 32, color: C.goldLight, ...textShadow, textShadowRadius: 6 },
+  epithet: { fontFamily: F.ui, fontSize: 15, color: C.ink, fontStyle: 'italic', marginTop: -2, ...textShadow },
+  halo: { position: 'absolute' },
+  rays: { position: 'absolute' },
+  pedestal: { position: 'absolute', height: 26, borderRadius: 100, backgroundColor: 'rgba(231,181,74,0.3)', borderWidth: 2, borderColor: 'rgba(246,217,138,0.75)' },
+  skill: {
+    position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(42,12,21,0.9)',
+    borderWidth: 3, borderColor: C.gold, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6, elevation: 6,
+  },
+  skillName: {
+    position: 'absolute', bottom: -16, fontFamily: F.uiBold, fontSize: 12, color: C.ink, backgroundColor: 'rgba(26,6,9,0.85)',
+    paddingHorizontal: 5, borderRadius: 4, overflow: 'hidden',
+  },
+  quote: {
+    position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(239,232,218,0.92)', borderWidth: 3, borderColor: C.terracotta,
+  },
+  quoteMark: { fontFamily: F.titleBlack, fontSize: 26, color: C.terracottaDark, lineHeight: 28 },
+  quoteLabel: { position: 'absolute', bottom: -16, fontFamily: F.uiBold, fontSize: 12, color: C.ink, backgroundColor: 'rgba(26,6,9,0.85)', paddingHorizontal: 5, borderRadius: 4, overflow: 'hidden' },
+  arrow: {
+    position: 'absolute', width: 40, height: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(42,12,21,0.75)',
+    borderWidth: 2, borderColor: C.gold, borderRadius: 8,
+  },
+  arrowText: { fontFamily: F.uiBold, fontSize: 38, color: C.goldLight, lineHeight: 42, marginTop: -4 },
+  bubble: {
+    position: 'absolute', left: 50, right: 50, bottom: 60, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,232,218,0.97)',
+    borderWidth: 2, borderColor: C.terracotta,
+  },
+  bubbleName: { fontFamily: F.title, fontSize: 17, color: '#9a2a1a', textAlign: 'center' },
+  bubbleDesc: { fontFamily: F.ui, fontSize: 14, color: '#3a2a1a', textAlign: 'center' },
+  powerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 12, marginBottom: 6 },
+  tagCol: { alignItems: 'center', width: 70 },
+  tagText: { fontFamily: F.uiBold, fontSize: 12, color: C.inkDim, ...textShadow },
+  powerPlate: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8,
+    backgroundColor: 'rgba(42,12,21,0.92)', borderWidth: 2, borderColor: C.gold,
+  },
+  power: { fontFamily: F.uiBold, fontSize: 24, color: C.goldLight, ...textShadow },
+  roleGem: { height: 30, justifyContent: 'center', paddingHorizontal: 4, borderRadius: 6, borderWidth: 1.5, backgroundColor: 'rgba(26,6,9,0.85)' },
+  stele: { backgroundColor: '#efe8da', borderTopWidth: 3, borderTopColor: '#bfa36a', gap: 6 },
+  lvRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, marginTop: 4 },
+  lvText: { fontFamily: F.title, fontSize: 20, color: '#9a2a1a' },
+  lvCap: { fontFamily: F.ui, fontSize: 15, color: '#7a6a5a' },
+  lvBar: { flex: 1, height: 9, borderRadius: 5, backgroundColor: '#d8ccb4', overflow: 'hidden' },
+  lvFill: { height: '100%', backgroundColor: C.gold },
+  synced: { fontFamily: F.uiBold, fontSize: 12, color: '#2a6a8a', textAlign: 'center' },
+  costs: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 8 },
+  cost: { alignItems: 'center', minWidth: 80, flexDirection: 'column' },
+  costLabel: { fontFamily: F.ui, fontSize: 12, color: '#5a4a3a' },
+  costValue: { fontFamily: F.uiBold, fontSize: 13 },
+  btnRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
+  dot: { position: 'absolute', top: -4, right: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff' },
+  missing: { fontFamily: F.ui, fontSize: 12, color: '#8a3a2a', textAlign: 'center', paddingHorizontal: 10 },
+  locked: { fontFamily: F.uiBold, fontSize: 15, color: '#6a3a1a', textAlign: 'center', marginTop: 10, paddingHorizontal: 16 },
+  quoteLine: { fontFamily: F.ui, fontSize: 15, color: '#3a2a1a', textAlign: 'center', fontStyle: 'italic', paddingHorizontal: 16 },
+  back: {
+    position: 'absolute', left: 12, width: 44, height: 44, borderRadius: 6, backgroundColor: '#e9e2d4', borderWidth: 2, borderColor: '#8a7a6a',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  backText: { fontFamily: F.uiBold, fontSize: 32, color: '#5a4a3a', lineHeight: 34, marginTop: -4 },
+  sheet: { marginHorizontal: 12, backgroundColor: '#efe8da', borderRadius: 6, borderWidth: 3, borderColor: '#bfa36a', overflow: 'hidden' },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 44 },
+  sheetTitle: { fontFamily: F.title, fontSize: 22, color: '#9a2a1a', textAlign: 'center' },
+  sheetClose: { position: 'absolute', right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e0d6c4' },
+  sheetCloseText: { fontSize: 16, color: '#5a4a3a', fontWeight: '700' },
+  storyQuote: { fontFamily: F.ui, fontSize: 18, color: '#3a2a1a', textAlign: 'center', fontStyle: 'italic' },
+  storyText: { fontFamily: F.uiRegular, fontSize: 15, color: '#3a2a1a' },
+  ladder: { flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: 4 },
   stepGem: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
   stepOn: { borderColor: '#3a2410', borderWidth: 3 },
   stepPlus: { fontFamily: F.uiBold, fontSize: 13, color: '#fff', transform: [{ rotate: '-45deg' }], textShadowColor: '#000', textShadowRadius: 3 },
+  stepLock: { position: 'absolute', top: -6, right: -8, fontSize: 11 },
+  hint: { fontFamily: F.ui, fontSize: 12, color: '#7a6a5a', textAlign: 'center' },
   ascRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   rankTag: { borderWidth: 2, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 3 },
   rankTagText: { fontFamily: F.title, fontSize: 15 },
-  arrow: { fontSize: 18, color: '#5a4a3a' },
-  ascPower: { fontFamily: F.uiBold, fontSize: 15, color: '#3a2a1a', textAlign: 'center' },
-  costs: { flexDirection: 'row', justifyContent: 'space-around' },
-  cost: { alignItems: 'center', width: 96 },
-  costLabel: { fontFamily: F.ui, fontSize: 12, color: '#5a4a3a' },
-  costValue: { fontFamily: F.uiBold, fontSize: 14 },
-  missing: { fontFamily: F.ui, fontSize: 12, color: '#8a3a2a', textAlign: 'center' },
-  capText: { fontFamily: F.ui, fontSize: 16, color: '#7a6a5a' },
-  lvBar: { height: 8, borderRadius: 4, backgroundColor: '#d8ccb4', overflow: 'hidden', marginHorizontal: 10 },
-  lvFill: { height: '100%', backgroundColor: C.gold },
-  lvButtons: { flexDirection: 'row', gap: 8, marginHorizontal: 8 },
-  synced: { fontFamily: F.uiBold, fontSize: 12, color: '#2a6a8a', textAlign: 'center' },
-  hint: { fontFamily: F.ui, fontSize: 12, color: '#7a6a5a', textAlign: 'center' },
-  stepLock: { position: 'absolute', top: -6, right: -8, fontSize: 11 },
-  lockBox: { backgroundColor: '#e8dcc6', borderRadius: 6, borderWidth: 1.5, borderColor: '#a8925e', padding: 8, marginHorizontal: 8 },
+  arrowSmall: { fontSize: 18, color: '#5a4a3a' },
+  ascLine: { fontFamily: F.uiBold, fontSize: 15, color: '#3a2a1a', textAlign: 'center' },
+  lockBox: { backgroundColor: '#e8dcc6', borderRadius: 6, borderWidth: 1.5, borderColor: '#a8925e', padding: 8 },
   lockTitle: { fontFamily: F.uiBold, fontSize: 15, color: '#6a3a1a', textAlign: 'center' },
   lockText: { fontFamily: F.ui, fontSize: 13, color: '#5a4a3a', textAlign: 'center' },
   maxed: { fontFamily: F.uiBold, fontSize: 15, color: '#2a6a2a', textAlign: 'center' },
-  burstWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,4,6,0.6)' },
+  burstWrap: { ...FILL, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,4,6,0.6)' },
   burstRays: { position: 'absolute', width: 520, height: 520 },
   burstText: { fontFamily: F.titleBlack, fontSize: 44, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 10, textShadowOffset: { width: 0, height: 2 } },
   burstSub: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', textAlign: 'center', textShadowColor: '#000', textShadowRadius: 6 },
-  name: { fontFamily: F.title, fontSize: 40, color: '#9a2a1a', textAlign: 'center', marginTop: 8 },
-  ep: { fontFamily: F.ui, fontSize: 20, color: '#3a2a1a', textAlign: 'center', fontStyle: 'italic', marginTop: -4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 12, paddingHorizontal: 8 },
-  chip: { minWidth: 76 },
-  quoteBox: { marginHorizontal: 18, marginTop: 12, borderWidth: 1.5, borderColor: '#bfb3a0', borderRadius: 6, padding: 8, backgroundColor: '#f6f1e6' },
-  quote: { fontFamily: F.ui, fontSize: 17, color: '#3a2a1a', textAlign: 'center', fontStyle: 'italic' },
-  tabs: { flexDirection: 'row', gap: 4, marginTop: 14, paddingHorizontal: 12 },
-  tab: { flex: 1, backgroundColor: '#a8402a', paddingVertical: 8, borderTopLeftRadius: 6, borderTopRightRadius: 6, alignItems: 'center' },
-  tabOn: { backgroundColor: C.gold },
-  tabText: { fontFamily: F.uiBold, fontSize: 16, color: '#f6e0d0' },
-  tabBody: { marginHorizontal: 12, borderTopWidth: 2, borderTopColor: '#bfa36a', paddingVertical: 14, minHeight: 130 },
-  skills: { flexDirection: 'row', justifyContent: 'space-around' },
-  skill: { alignItems: 'center', width: 100 },
-  skillName: { fontFamily: F.uiBold, fontSize: 15, color: '#3a2a1a', marginTop: 4 },
-  skillDesc: { fontFamily: F.uiRegular, fontSize: 13, color: '#5a4a3a', textAlign: 'center' },
-  body: { fontFamily: F.uiRegular, fontSize: 16, color: '#3a2a1a', paddingHorizontal: 6 },
-  close: { position: 'absolute', top: 54, right: 14, width: 46, height: 46, borderRadius: 23, backgroundColor: '#e9e2d4', borderWidth: 2, borderColor: '#8a7a6a', alignItems: 'center', justifyContent: 'center' },
-  closeText: { fontSize: 22, color: '#5a4a3a', fontWeight: '700' },
-  medal: { position: 'absolute', top: 54, left: 14 },
 });
