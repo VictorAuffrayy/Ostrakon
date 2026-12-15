@@ -34,7 +34,7 @@ export function HerosScreen({ go, open, topInset }: ScreenProps) {
 
   const cols = view === 'mine' ? 5 : 3;
   const gap = view === 'mine' ? 10 : 14;
-  const cell = (width - 16 * 2 - gap * (cols - 1)) / cols;
+  const cell = Math.floor((width - 16 * 2 - gap * (cols - 1)) / cols) - 1;
 
   const chip = (f: Filter, label: string) => (
     <Shard key={f} title={label} active={filter === f} onPress={() => setFilter(f)} style={styles.chip} textStyle={{ fontSize: 14 }} />

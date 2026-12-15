@@ -39,7 +39,8 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
   const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
   const pl = passLevel(state);
   const claimable = passClaimable(state);
-  const packW = (width - 16 * 2 - 10 * 2) / 3;
+  // Arrondi vers le bas : au pixel près, la 3e carte passe à la ligne sur iPhone.
+  const packW = Math.floor((width - 16 * 2 - 10 * 2) / 3) - 1;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#d9c8a6' }}>

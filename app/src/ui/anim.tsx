@@ -49,9 +49,11 @@ export function Pulse({ children, style, scale = 1.05, duration = 1600, active =
 }
 
 /** Lueur qui respire (opacité). */
-export function Glow({ style, min = 0.25, max = 0.7, duration = 2200 }: { style?: StyleProp<ViewStyle>; min?: number; max?: number; duration?: number }) {
+export function Glow({ style, min = 0.25, max = 0.7, duration = 2200, children }: {
+  style?: StyleProp<ViewStyle>; min?: number; max?: number; duration?: number; children?: ReactNode;
+}) {
   const v = useOscillation(duration);
-  return <Animated.View pointerEvents="none" style={[style, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [min, max] }) }]} />;
+  return <Animated.View pointerEvents="none" style={[style, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [min, max] }) }]}>{children}</Animated.View>;
 }
 
 /** Rotation continue (éclat de lumière). */

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { isValidElement, ReactNode, useState } from 'react';
 import { Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { BASE_RANK, CONCORD_UNLOCK, HERO_BY_ID, LEVEL_CAP, MAX_RANK, PANTHEONS, RANKS, ROSTER, Role } from '../game/data';
 import { useGame } from '../game/GameProvider';
@@ -103,7 +104,19 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
 
       {/* Scène */}
       <View style={{ height: stageH }}>
-        <Glow style={[styles.halo, { width: artW * 1.3, height: artW * 1.3, borderRadius: artW, left: (width - artW * 1.3) / 2, top: stageH - 22 - artH * 0.62 - artW * 0.65, backgroundColor: pc }]} min={0.18} max={0.38} duration={3000} />
+        {/* Halo doux aux couleurs du panthéon (dégradé radial : un disque plein paraît plat sur téléphone). */}
+        <Glow style={[styles.halo, { width: artW * 1.5, height: artW * 1.5, left: (width - artW * 1.5) / 2, top: stageH - 22 - artH * 0.62 - artW * 0.75 }]} min={0.45} max={0.85} duration={3000}>
+          <Svg width={artW * 1.5} height={artW * 1.5}>
+            <Defs>
+              <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor={pc} stopOpacity="0.75" />
+                <Stop offset="0.55" stopColor={pc} stopOpacity="0.3" />
+                <Stop offset="1" stopColor={pc} stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={artW * 0.75} cy={artW * 0.75} r={artW * 0.75} fill="url(#halo)" />
+          </Svg>
+        </Glow>
         <Spin style={[styles.rays, { width: artW * 1.5, height: artW * 1.5, left: (width - artW * 1.5) / 2, top: stageH - 22 - artH * 0.62 - artW * 0.75 }]} duration={40000}>
           <Image source={SUMMON.constellation} resizeMode="contain" style={{ width: '100%', height: '100%', opacity: 0.25 }} />
         </Spin>

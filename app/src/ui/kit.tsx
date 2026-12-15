@@ -1,8 +1,8 @@
 // Briques d'interface communes : frise, plaques dorées, tessons, pastilles, en-têtes.
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { ReactNode, useId } from 'react';
-import { Animated, Image, ImageSourcePropType, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { ReactNode, useId, useState } from 'react';
+import { Animated, Image, ImageSourcePropType, LayoutChangeEvent, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Defs, Path, Pattern, Polygon, Rect } from 'react-native-svg';
 
 import { fmt } from '../game/logic';
@@ -88,6 +88,12 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
 }) {
   const fill = active ? C.gold : color;
   const press = usePressScale(0.94);
+  // Le tesson est dessiné à la taille mesurée du bouton : une taille en % n'est pas fiable sur téléphone.
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    if (Math.abs(w - box.w) > 0.5 || Math.abs(h - box.h) > 0.5) setBox({ w, h });
+  };
   return (
     <Pressable
       onPress={() => { tap(); onPress?.(); }}
@@ -96,12 +102,14 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
       disabled={disabled}
       style={[style, disabled && { opacity: 0.5 }]}
     >
-      <Animated.View style={[styles.shard, { flexGrow: 1, transform: [{ scale: press.scale }] }]}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} viewBox="0 0 100 40" preserveAspectRatio="none">
-        <Polygon points="3,4 30,1 70,3 97,1 99,20 96,38 60,39 25,37 1,39 2,20" fill="#3a1a0c" />
-        <Polygon points="5,6 30,3 70,5 95,3 97,20 94,35 60,36 25,34 4,36 4,20" fill={fill} />
-        <Polygon points="5,6 30,3 70,5 95,3 95,9 5,11" fill="#ffffff" opacity="0.18" />
-      </Svg>
+      <Animated.View onLayout={onLayout} style={[styles.shard, { flexGrow: 1, transform: [{ scale: press.scale }] }]}>
+      {box.w > 0 ? (
+        <Svg width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 100 40" preserveAspectRatio="none">
+          <Polygon points="3,4 30,1 70,3 97,1 99,20 96,38 60,39 25,37 1,39 2,20" fill="#3a1a0c" />
+          <Polygon points="5,6 30,3 70,5 95,3 97,20 94,35 60,36 25,34 4,36 4,20" fill={fill} />
+          <Polygon points="5,6 30,3 70,5 95,3 95,9 5,11" fill="#ffffff" opacity="0.18" />
+        </Svg>
+      ) : null}
       {children ?? <Text style={[styles.shardText, active && { color: C.brown }, textStyle]}>{title}</Text>}
       </Animated.View>
     </Pressable>
