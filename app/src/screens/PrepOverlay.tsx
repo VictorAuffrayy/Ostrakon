@@ -9,7 +9,7 @@ import { CHAPTERS, HERO_BY_ID, LEVELS, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { combos, fmt, heroLevel, heroPower, heroRank, setSquad, squadPower, starMaskOf, team } from '../game/logic';
 import { Float, Pulse, PopIn } from '../ui/anim';
-import { arenaOf, foeOf } from '../ui/assets';
+import { arenaOf, foeOf, ICON } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
 import { HeroTile } from '../ui/HeroTile';
 import { SwordsIcon } from '../ui/icons';
@@ -37,7 +37,6 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
 
   const big = L.boss || L.elite;
   const waves = 2 + Math.floor(L.index / 20);
-  const foe = foeOf(L);
   const stepName = `${L.elite ? 'Gardien' : 'Étape'} ${L.name}`;
 
   // Tailles des figurines d'après la place disponible sur la scène.
@@ -87,7 +86,10 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
           <Text style={styles.sideLabel}>Votre équipe</Text>
           <Text style={styles.sidePower}>⚔ {fmt(power)}</Text>
         </View>
-        <View style={styles.vsMedal}><Text style={styles.vsText}>VS</Text></View>
+        <View style={styles.vsMedal}>
+          <Image source={ICON.vs} resizeMode="contain" style={styles.vsImg} />
+          <Text style={styles.vsText}>VS</Text>
+        </View>
         <View style={styles.side}>
           <Text style={styles.sideLabel}>Conseillée</Text>
           <Text style={[styles.sidePower, { color: '#ffb0a0' }]}>⚔ {fmt(L.need)}</Text>
@@ -107,7 +109,7 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
               {(big ? [0] : [0, 1, 2]).map((i) => (
                 <Float key={i} amp={4} duration={2600 + i * 300} delay={i * 200} style={{ marginTop: !big && i !== 1 ? mobS * 0.3 : 0 }}>
                   <View style={styles.foeShadow} />
-                  <Image source={foe} resizeMode="contain" style={{ width: mobS, height: mobS }} />
+                  <Image source={foeOf(L, 0, i)} resizeMode="contain" style={{ width: mobS, height: mobS }} />
                 </Float>
               ))}
             </View>
@@ -126,7 +128,7 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
                     {id ? (
                       <PopIn from={0.7}>
                         <Pressable onPress={() => toggle(id)} style={{ alignItems: 'center' }}>
-                          <View style={[styles.pedestal, { width: heroW * 0.9, top: heroH - 12 }]} />
+                          <Image source={ICON.socle} resizeMode="contain" style={[styles.pedestal, { width: heroW * 1.05, height: heroW * 0.57, top: heroH - heroW * 0.36 }]} />
                           <View style={{ width: heroW, height: heroH }}>
                             <HeroArt hero={HERO_BY_ID[id]} width="100%" height="100%" bare />
                           </View>
@@ -220,10 +222,10 @@ const styles = StyleSheet.create({
   sideLabel: { fontFamily: F.ui, fontSize: 12, color: C.inkDim },
   sidePower: { fontFamily: F.uiBold, fontSize: 22, color: C.ink, ...textShadow },
   vsMedal: {
-    width: 50, height: 50, borderRadius: 25, marginHorizontal: -6, zIndex: 1, backgroundColor: C.terracotta,
-    borderWidth: 3, borderColor: C.gold, alignItems: 'center', justifyContent: 'center',
+    width: 58, height: 58, marginHorizontal: -8, zIndex: 1, alignItems: 'center', justifyContent: 'center',
   },
-  vsText: { fontFamily: F.titleBlack, fontSize: 18, color: C.lime, ...textShadow },
+  vsImg: { position: 'absolute', left: 0, top: 0, width: 58, height: 58 },
+  vsText: { fontFamily: F.titleBlack, fontSize: 19, color: '#fff6d0', ...textShadow, textShadowRadius: 4 },
   verdict: { borderWidth: 1.5, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 1, backgroundColor: 'rgba(26,6,9,0.85)' },
   verdictText: { fontFamily: F.uiBold, fontSize: 13 },
   foes: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 4, marginTop: 6 },
@@ -231,7 +233,7 @@ const styles = StyleSheet.create({
   waveTag: { alignSelf: 'center', marginTop: 2, paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10, backgroundColor: 'rgba(60,14,14,0.85)', borderWidth: 1, borderColor: '#8a2a1a' },
   waveText: { fontFamily: F.uiBold, fontSize: 12, color: '#ffc8b8' },
   squad: { position: 'absolute', left: 12, right: 12, bottom: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  pedestal: { position: 'absolute', height: 18, borderRadius: 40, backgroundColor: 'rgba(231,181,74,0.35)', borderWidth: 1.5, borderColor: 'rgba(246,217,138,0.7)' },
+  pedestal: { position: 'absolute' },
   plate: { marginTop: 2, alignItems: 'center', paddingHorizontal: 6, borderRadius: 4, backgroundColor: 'rgba(26,6,9,0.8)' },
   plateName: { fontFamily: F.uiBold, fontSize: 12, color: C.ink, lineHeight: 14 },
   plateLevel: { fontFamily: F.ui, fontSize: 11, color: C.goldLight, lineHeight: 13 },

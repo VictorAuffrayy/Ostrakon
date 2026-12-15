@@ -29,7 +29,8 @@ export function Battle({
 }: {
   mode: 'idle' | 'story';
   team: Hero[];
-  foe: ImageSourcePropType;
+  /** Monstre unique, ou choisi selon la vague (1, 2…) et la place dans la vague. */
+  foe: ImageSourcePropType | ((wave: number, slot: number) => ImageSourcePropType);
   boss?: ImageSourcePropType; // combat de boss : un seul adversaire géant
   waves?: number;
   ratio?: number; // puissance de l'équipe / puissance conseillée
@@ -70,6 +71,8 @@ export function Battle({
   const [fxs, setFxs] = useState<Fx[]>([]);
   const nextId = useRef(1);
   const wave = useRef(1);
+  // Vague dont on montre les monstres : change seulement à la réapparition, pas pendant la mort.
+  const [shown, setShown] = useState(1);
   const turn = useRef(0);
   const ended = useRef(false);
   const elapsed = useRef(0);
@@ -163,6 +166,7 @@ export function Battle({
   };
 
   const respawn = () => {
+    setShown(wave.current);
     mobs.forEach((m, i) => {
       m.hp = m.max;
       m.alive = true;
@@ -313,7 +317,7 @@ export function Battle({
     <View pointerEvents="none" style={{ width, height }}>
       {mobPos.map((p, i) => {
         const shake = mobHit[i].interpolate({ inputRange: [0, 1], outputRange: [0, isBoss ? 5 : 8] });
-        const src = isBoss ? boss! : foe;
+        const src = isBoss ? boss! : typeof foe === 'function' ? foe(shown, i) : foe;
         return (
           <Animated.View
             key={i}

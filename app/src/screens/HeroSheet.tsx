@@ -107,7 +107,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
         <Spin style={[styles.rays, { width: artW * 1.5, height: artW * 1.5, left: (width - artW * 1.5) / 2, top: stageH - 22 - artH * 0.62 - artW * 0.75 }]} duration={40000}>
           <Image source={SUMMON.constellation} resizeMode="contain" style={{ width: '100%', height: '100%', opacity: 0.25 }} />
         </Spin>
-        <View style={[styles.pedestal, { width: artW * 0.85, left: (width - artW * 0.85) / 2, top: stageH - 36 }]} />
+        <Image source={ICON.socle} resizeMode="contain" style={[styles.pedestal, { width: artW * 1.05, height: artW * 0.57, left: (width - artW * 1.05) / 2, top: stageH - 22 - artW * 0.36 }]} />
         <FadeIn key={hero.id} from={8} duration={300} style={{ position: 'absolute', left: 0, right: 0, top: stageH - 22 - artH, height: artH }}>
           <Float amp={3} duration={3600}>
             <View style={{ width, height: artH, opacity: owned ? 1 : 0.55 }}>
@@ -128,17 +128,17 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
         ))}
 
         <Pressable onPress={() => { tap(); setSkill(null); setPanel('histoire'); }} style={[styles.quote, { right: 14, top: stageH * 0.42 }]}>
-          <Text style={styles.quoteMark}>«</Text>
+          <Image source={ICON.sceau} resizeMode="contain" style={{ width: 50, height: 50 }} />
           <Text style={styles.quoteLabel}>Histoire</Text>
         </Pressable>
 
         {list.length > 1 ? (
           <>
             <Pressable onPress={() => step(-1)} style={[styles.arrow, { left: 6, top: stageH * 0.68 }]} accessibilityLabel="Héros précédent">
-              <Text style={styles.arrowText}>‹</Text>
+              <Image source={ICON.fleche} resizeMode="contain" style={[styles.arrowImg, { transform: [{ scaleX: -1 }] }]} />
             </Pressable>
             <Pressable onPress={() => step(1)} style={[styles.arrow, { right: 6, top: stageH * 0.68 }]} accessibilityLabel="Héros suivant">
-              <Text style={styles.arrowText}>›</Text>
+              <Image source={ICON.fleche} resizeMode="contain" style={styles.arrowImg} />
             </Pressable>
           </>
         ) : null}
@@ -193,7 +193,8 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
               <Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} style={{ flex: 1 }} />
               <Shard title="+10" color="#a8301a" onPress={() => doLevel(10)} disabled={!lv.ok} style={{ flex: 0.55 }} />
               <Pulse active={check.ok} scale={1.05} duration={1200} style={{ flex: 1 }}>
-                <Shard title="Ascension" color={check.ok ? '#3a8a3a' : C.blue} onPress={() => setPanel('ascension')} />
+                <Shard title="Ascension" color={check.ok ? '#3a8a3a' : C.blue} onPress={() => setPanel('ascension')} textStyle={{ marginLeft: 12 }} />
+                <Image source={ICON.cristal} resizeMode="contain" pointerEvents="none" style={styles.crystal} />
                 {check.ok ? <View style={styles.dot} /> : null}
               </Pulse>
             </View>
@@ -350,7 +351,8 @@ const styles = StyleSheet.create({
   epithet: { fontFamily: F.ui, fontSize: 15, color: C.ink, fontStyle: 'italic', marginTop: -2, ...textShadow },
   halo: { position: 'absolute' },
   rays: { position: 'absolute' },
-  pedestal: { position: 'absolute', height: 26, borderRadius: 100, backgroundColor: 'rgba(231,181,74,0.3)', borderWidth: 2, borderColor: 'rgba(246,217,138,0.75)' },
+  pedestal: { position: 'absolute' },
+  crystal: { position: 'absolute', left: 2, top: -10, width: 26, height: 38 },
   skill: {
     position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(42,12,21,0.9)',
     borderWidth: 3, borderColor: C.gold, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6, elevation: 6,
@@ -359,17 +361,10 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: -16, fontFamily: F.uiBold, fontSize: 12, color: C.ink, backgroundColor: 'rgba(26,6,9,0.85)',
     paddingHorizontal: 5, borderRadius: 4, overflow: 'hidden',
   },
-  quote: {
-    position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(239,232,218,0.92)', borderWidth: 3, borderColor: C.terracotta,
-  },
-  quoteMark: { fontFamily: F.titleBlack, fontSize: 26, color: C.terracottaDark, lineHeight: 28 },
+  quote: { position: 'absolute', width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   quoteLabel: { position: 'absolute', bottom: -16, fontFamily: F.uiBold, fontSize: 12, color: C.ink, backgroundColor: 'rgba(26,6,9,0.85)', paddingHorizontal: 5, borderRadius: 4, overflow: 'hidden' },
-  arrow: {
-    position: 'absolute', width: 40, height: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(42,12,21,0.75)',
-    borderWidth: 2, borderColor: C.gold, borderRadius: 8,
-  },
-  arrowText: { fontFamily: F.uiBold, fontSize: 38, color: C.goldLight, lineHeight: 42, marginTop: -4 },
+  arrow: { position: 'absolute', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  arrowImg: { width: 42, height: 36 },
   bubble: {
     position: 'absolute', left: 50, right: 50, bottom: 60, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,232,218,0.97)',
     borderWidth: 2, borderColor: C.terracotta,

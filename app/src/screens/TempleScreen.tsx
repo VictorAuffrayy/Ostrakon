@@ -49,8 +49,6 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
   const power = teamPower(state);
   const squad = team(state);
 
-  // Le Néant mêle les monstres des six mondes : on change d'espèce à chaque vague.
-  const foe = foeOf({ ...level, boss: false }, wave);
   const bg = arenaOf(level.chapter);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -128,7 +126,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
               mode="idle"
               auto
               team={squad}
-              foe={foe}
+              foe={(w, slot) => foeOf({ ...level, boss: false, elite: false }, w - 1, slot)}
               width={arena.w}
               height={arena.h}
               onWave={setWave}

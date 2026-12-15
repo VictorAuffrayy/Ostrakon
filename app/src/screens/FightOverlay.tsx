@@ -39,7 +39,7 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
 
   const bg = arenaOf(L.chapter);
   const foe = foeOf(L);
-  // Les gardiens d'étape (tous les 10 niveaux) se combattent comme un boss, avec le monstre du chapitre.
+  // Les gardiens d'étape (tous les 10 niveaux) se combattent comme un boss : un seul grand adversaire.
   const waves = 2 + Math.floor(L.index / 20);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -94,7 +94,7 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
           <Battle
             mode="story"
             team={squad}
-            foe={foe}
+            foe={(w, slot) => foeOf(L, w - 1, slot)}
             boss={L.boss || L.elite ? foe : undefined}
             waves={waves}
             ratio={power / L.need}

@@ -21,6 +21,11 @@ export const ICON = {
   medHeros: require('../../assets/icones/med-heros.webp') as Src,
   medOffrande: require('../../assets/icones/med-offrande.webp') as Src,
   epees: require('../../assets/icones/epees.webp') as Src,
+  socle: require('../../assets/icones/socle.webp') as Src,
+  vs: require('../../assets/icones/fiche-vs.webp') as Src,
+  sceau: require('../../assets/icones/fiche-histoire-sceau.webp') as Src,
+  cristal: require('../../assets/icones/fiche-ascension.webp') as Src,
+  fleche: require('../../assets/icones/fiche-fleche.webp') as Src,
 };
 
 export const MEDAL: Record<PantheonId, Src> = {
@@ -115,21 +120,57 @@ export const BRAND = {
   avatar: require('../../assets/identite/avatar.webp') as Src,
 };
 
-/**
- * Monstres de chaque chapitre (prologue → finale). Une seule espèce par panthéon pour l'instant ;
- * ajouter des images ici suffit pour varier les vagues et les gardiens d'étape.
- */
+const R = {
+  gr2: require('../../assets/ennemis/grece-2.webp') as Src,
+  gr3: require('../../assets/ennemis/grece-3.webp') as Src,
+  eg2: require('../../assets/ennemis/egypte-2.webp') as Src,
+  eg3: require('../../assets/ennemis/egypte-3.webp') as Src,
+  no2: require('../../assets/ennemis/nord-2.webp') as Src,
+  no3: require('../../assets/ennemis/nord-3.webp') as Src,
+  ch2: require('../../assets/ennemis/chine-2.webp') as Src,
+  ch3: require('../../assets/ennemis/chine-3.webp') as Src,
+  jp2: require('../../assets/ennemis/japon-2.webp') as Src,
+  jp3: require('../../assets/ennemis/japon-3.webp') as Src,
+  ce2: require('../../assets/ennemis/celtes-2.webp') as Src,
+  ce3: require('../../assets/ennemis/celtes-3.webp') as Src,
+};
+
+/** Monstres de chaque chapitre (prologue → finale) ; le Néant mêle ceux des six mondes. */
 export const MOBS: Src[][] = [
-  [ENEMY.gr], [ENEMY.gr], [ENEMY.eg], [ENEMY.no], [ENEMY.ch], [ENEMY.jp], [ENEMY.ce],
-  [ENEMY.gr, ENEMY.eg, ENEMY.no, ENEMY.ch, ENEMY.jp, ENEMY.ce],
+  [ENEMY.gr, R.gr2],
+  [ENEMY.gr, R.gr2, R.gr3],
+  [ENEMY.eg, R.eg2, R.eg3],
+  [ENEMY.no, R.no2, R.no3],
+  [ENEMY.ch, R.ch2, R.ch3],
+  [ENEMY.jp, R.jp2, R.jp3],
+  [ENEMY.ce, R.ce2, R.ce3],
+  [ENEMY.gr, R.eg2, R.no3, R.ch3, R.jp2, R.ce2, R.gr3, ENEMY.eg, R.no2, R.ch2, ENEMY.jp, R.ce3],
+];
+
+/** Gardiens d'étape (tous les 10 niveaux), un par chapitre jusqu'aux Celtes. */
+export const GUARDIAN: Src[] = [
+  require('../../assets/ennemis/gardien-voile.webp'),
+  require('../../assets/ennemis/gardien-grece.webp'),
+  require('../../assets/ennemis/gardien-egypte.webp'),
+  require('../../assets/ennemis/gardien-nord.webp'),
+  require('../../assets/ennemis/gardien-chine.webp'),
+  require('../../assets/ennemis/gardien-japon.webp'),
+  require('../../assets/ennemis/gardien-celtes.webp'),
 ];
 
 /** Arène d'un chapitre. */
 export const arenaOf = (chapter: number) => (chapter === 7 ? ARENA.void : ARENA[(['gr', 'gr', 'eg', 'no', 'ch', 'jp', 'ce'] as const)[chapter]]);
 
-/** Monstre d'un niveau (et de sa vague) ; le boss du chapitre au dernier niveau. */
-export function foeOf(level: { chapter: number; index: number; boss: boolean }, wave = 0): Src {
+type FoeLevel = { chapter: number; index: number; boss: boolean; elite?: boolean };
+
+/**
+ * Adversaire d'un niveau : le boss au dernier niveau, le gardien du chapitre tous les 10 niveaux
+ * (dans le Néant, les gardiens des mondes reviennent tour à tour), sinon un monstre qui change
+ * selon la vague et la place dans la vague.
+ */
+export function foeOf(level: FoeLevel, wave = 0, slot = 0): Src {
   if (level.boss) return BOSS[level.chapter];
+  if (level.elite) return GUARDIAN[level.chapter < GUARDIAN.length ? level.chapter : (Math.floor(level.index / 10) + 1) % GUARDIAN.length];
   const list = MOBS[level.chapter];
-  return list[(level.index + wave) % list.length];
+  return list[(level.index + wave + slot) % list.length];
 }
