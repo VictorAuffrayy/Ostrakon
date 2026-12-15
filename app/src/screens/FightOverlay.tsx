@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, LEVELS } from '../game/data';
+import { CHAPTERS, levelAt, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { combos, fmt, FightResult, resolveFight, squadPower, starMaskOf, team } from '../game/logic';
 import { countStars, objectivesMask, objectivesOf } from '../game/objectives';
@@ -22,7 +22,8 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
 }) {
   const { state, setState } = useGame();
   const { width, height } = useWindowDimensions();
-  const L = LEVELS[level];
+  const mode = state.mode ?? 0;
+  const L = levelAt(mode, level);
   const chapter = CHAPTERS[L.chapter];
   // L'équipe et sa puissance sont figées au lancement du combat.
   const [squad] = useState(() => team(state));
@@ -65,7 +66,7 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
       {/* En-tête : étape, vague, chrono, vitesse. */}
       <View style={[styles.top, { paddingTop: topInset + 6 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>{L.boss ? L.name : `${chapter.label} · ${L.elite ? 'gardien ' : 'étape '}${L.name}`}</Text>
+          <Text style={styles.title} numberOfLines={1}>{mode ? `${MODES[mode].name} · ` : ''}{L.boss ? L.name : `${chapter.label} · ${L.elite ? 'gardien ' : 'étape '}${L.name}`}</Text>
           <Text style={styles.sub} numberOfLines={1}>
             {L.boss ? 'Boss' : L.elite ? 'Gardien' : `Vague ${wave}/${waves}`} · ⚔ {fmt(power)} / {fmt(L.need)}
             {active.length ? ` · ${active.length} combo${active.length > 1 ? 's' : ''}` : ''}

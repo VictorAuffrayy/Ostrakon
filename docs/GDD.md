@@ -71,7 +71,7 @@ Les maquettes de référence sont dans `docs/visuels/`.
 
 ## Histoire principale et montée en difficulté
 
-L'histoire compte un prologue, six chapitres et une finale, environ 70 niveaux pour 60 jours de jeu. Chaque chapitre explore un panthéon, se termine sur un boss tiré de son mythe et apprend au joueur une nouvelle mécanique de combat.
+L'histoire compte un prologue, six chapitres et une finale, soit 400 niveaux (50 par chapitre) pour environ 50 jours de jeu en Normal, puis les modes Difficile et Extrême. Chaque chapitre explore un panthéon, se termine sur un boss tiré de son mythe et apprend au joueur une nouvelle mécanique de combat.
 
 **Le fil rouge :** chaque panthéon accuse un autre d'avoir déchiré le Voile. En réalité, c'est le Néant, le vide originel que toutes les mythologies décrivent (le Chaos grec, le Noun égyptien, le Ginnungagap nordique). Il se nourrit des guerres entre dieux. L'Oracle comprend la vérité au chapitre 5 et doit unir les six panthéons pour la finale.
 
@@ -91,7 +91,22 @@ L'histoire compte un prologue, six chapitres et une finale, environ 70 niveaux p
 - **Entre chapitres :** la puissance recommandée double environ tous les deux chapitres. La courbe reste douce au début pour garder les nouveaux joueurs, puis passe légèrement au-dessus de ce qu'un joueur gratuit atteint naturellement.
 - **Dans un chapitre :** la difficulté suit des dents de scie. Elle monte jusqu'au boss, puis redescend au niveau suivant pour laisser respirer.
 - **Les murs :** à partir du chapitre 3, le boss demande 4 à 7 % de puissance de plus que la moyenne (×1,06 dans le prototype). Le joueur le passe en 2 ou 3 jours de jeu, en changeant de stratégie, ou en invoquant. Un mur ne doit jamais demander plus d'une semaine sans payer.
-- **Mode Difficile :** chaque chapitre terminé débloque sa version difficile (+60 % de puissance, ennemis avec une compétence en plus), qui donne de l'ambroisie et des matériaux d'éveil.
+- **Modes Difficile et Extrême :** une fois la Finale vaincue, toute l'histoire se rejoue en Difficile (puissance conseillée ×2,5, butin ×1,6), puis, une fois la Finale vaincue en Difficile, en Extrême (puissance ×5, butin ×2,4). Les étoiles se gagnent à nouveau dans chaque mode. La Finale en Extrême demande une équipe presque au maximum (héros Divins niveau 200) : c'est l'objectif de fin de jeu.
+
+**Équilibrage (simulation d'un joueur gratuit, 20 combats d'histoire par jour, 3 récoltes du butin) :**
+
+| Repère | Jour moyen |
+| --- | --- |
+| Prologue, chapitres 1, 2 et 3 finis | 3, 5, 8, 10 |
+| Chapitres 4, 5 et 6 finis | 16, 26, 41 |
+| Finale en Normal | 51 |
+| Finale en Difficile | 94 |
+| Finale en Extrême | 168 |
+
+- Le combat se gagne à coup sûr dès 80 % de la puissance conseillée avec une équipe équilibrée (Gardien, Soigneur, Attaquant, Fléau), mais une équipe sans défense perd encore à 90 %. La composition compte autant que les niveaux.
+- L'or et l'ichor freinent la montée des niveaux au quotidien ; les doublons d'invocation fixent le plafond (rang). En fin de jeu, un joueur avisé investit sur les héros dont il a le plus d'exemplaires.
+- Le butin d'attente donne peu d'ambroisie et d'éclats (environ 75 ambroisie et 30 éclats par jour au début, le double en fin d'histoire) : avant ce réglage, il en donnait plus de 1 000 par jour en fin d'histoire.
+- **À trancher :** un joueur gratuit gagne encore environ 15 000 ambroisie par mois (quêtes, offrande, histoire, butin), trois fois la cible de 4 800 ci-dessous. Les quêtes du jour à elles seules en donnent plus de 5 000.
 - **Après la finale :** un nouveau chapitre tous les deux mois, au rythme d'une nouvelle mythologie (aztèque, maya, mythes slaves, mythes mandéens et babyloniens…).
 
 L'écart d'environ 5 % entre la courbe recommandée et la courbe du joueur gratuit crée les murs : assez pour pousser à progresser ou à invoquer, pas assez pour bloquer un joueur patient.

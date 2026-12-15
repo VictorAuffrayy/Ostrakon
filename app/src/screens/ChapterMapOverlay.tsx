@@ -5,9 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { CHAPTERS, chapterColor, chapterStart, LEVELS } from '../game/data';
+import { CHAPTERS, chapterColor, chapterStart, levelAt, LEVELS, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { favoriteHero, fmt, levelRewards, starMaskOf, teamPower } from '../game/logic';
+import { favoriteHero, fmt, levelRewards, progressOf, starKey, starMaskOf, teamPower } from '../game/logic';
 import { Float, Glow, Pulse } from '../ui/anim';
 import { arenaOf, foeOf, ICON } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
@@ -30,12 +30,14 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
   const c = CHAPTERS[chapter];
   const first = chapterStart(chapter);
   const count = c.levels;
-  const current = Math.min(Math.max(state.progress, first), first + count - 1);
+  const mode = state.mode ?? 0;
+  const progress = progressOf(state, mode);
+  const current = Math.min(Math.max(progress, first), first + count - 1);
   const [selected, setSelected] = useState(current);
-  const L = LEVELS[selected];
+  const L = levelAt(mode, selected);
   const power = teamPower(state);
-  const cleared = Math.max(0, Math.min(count, state.progress - first));
-  const starsTotal = Array.from({ length: count }, (_, k) => state.stars[first + k] ?? 0).reduce((a, b) => a + b, 0);
+  const cleared = Math.max(0, Math.min(count, progress - first));
+  const starsTotal = Array.from({ length: count }, (_, k) => state.stars[starKey(mode, first + k)] ?? 0).reduce((a, b) => a + b, 0);
   const color = chapterColor(c);
 
   // Position de chaque niveau : un chemin en lacets ; niveau 1 en bas, boss en haut.
@@ -61,8 +63,8 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
 
   const hero = favoriteHero(state);
   const ratio = power / L.need;
-  const { gold, ichor, gems: firstGems } = levelRewards(L);
-  const gems = selected >= state.progress ? firstGems : 0;
+  const { gold, ichor, gems: firstGems } = levelRewards(L, mode);
+  const gems = selected >= progress ? firstGems : 0;
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -78,12 +80,12 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
         {pos.map((p, k) => {
           const i = first + k;
           const l = LEVELS[i];
-          const done = i < state.progress;
-          const open = i <= state.progress;
-          const isCurrent = i === state.progress;
+          const done = i < progress;
+          const open = i <= progress;
+          const isCurrent = i === progress;
           const on = i === selected;
           const size = l.boss ? BOSS : l.elite ? ELITE : NODE;
-          const stars = state.stars[i] ?? 0;
+          const stars = state.stars[starKey(mode, i)] ?? 0;
           const node = (
             <Pressable
               disabled={!open}
@@ -131,7 +133,9 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
       <View style={[styles.header, { paddingTop: topInset + 6 }]}>
         <StoneSquare onPress={onClose} color="#e9e2d4" />
         <View style={{ flex: 1 }}>
-          <Text style={styles.chapter} numberOfLines={1}>{c.label}</Text>
+          <Text style={styles.chapter} numberOfLines={1}>
+            {c.label}{mode ? <Text style={{ color: MODES[mode].color }}>{` · ${MODES[mode].name}`}</Text> : null}
+          </Text>
           <Text style={styles.title} numberOfLines={1}>{c.title}</Text>
         </View>
         <View style={[styles.count, { borderColor: color }]}>
@@ -153,7 +157,7 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
             </Text>
           </View>
         </View>
-        <ObjectiveList level={selected} mask={selected < state.progress ? starMaskOf(state, selected) : 0} compact />
+        <ObjectiveList level={selected} mask={selected < progress ? starMaskOf(state, selected) : 0} compact />
         <View style={styles.rewards}>
           <Text style={styles.rewardsLabel}>Butin</Text>
           <Image source={ICON.or} style={styles.rIcon} /><Text style={styles.rText}>{fmt(gold)}</Text>
@@ -161,7 +165,7 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
           {gems ? <><Image source={ICON.ambroisie} style={styles.rIcon} /><Text style={styles.rText}>{gems}</Text></> : null}
         </View>
         <GoldPlate
-          title={selected < state.progress ? 'Rejouer' : L.boss ? 'Affronter le boss' : 'Combattre'}
+          title={selected < progress ? 'Rejouer' : L.boss ? 'Affronter le boss' : 'Combattre'}
           icon={<SwordsIcon size={24} color="#3b2410" />}
           onPress={() => onFight(selected)}
           size="m"

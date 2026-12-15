@@ -4,11 +4,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useState } from 'react';
 import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, LEVELS } from '../game/data';
+import { CHAPTERS, levelAt, LEVELS, Mode, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { questsReady } from '../game/quests';
 import { eventsReady } from '../game/social';
-import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, team, teamPower, today } from '../game/logic';
+import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, progressOf, setMode, team, teamPower, today } from '../game/logic';
 import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
 import { arenaOf, BRAND, foeOf, ICON, SHOP } from '../ui/assets';
 import { ZEUS_BANNER } from '../ui/heroImages';
@@ -40,23 +40,29 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
     return () => clearInterval(t);
   }, []);
 
-  const finished = state.progress >= LEVELS.length;
-  const levelIndex = Math.min(state.progress, LEVELS.length - 1);
-  const level = LEVELS[levelIndex];
+  // Le bouton suit le mode d'histoire choisi sur l'Axis ; le combat d'attente reste sur l'avancée en Normal.
+  const mode = state.mode ?? 0;
+  const finished = progressOf(state, mode) >= LEVELS.length;
+  const levelIndex = Math.min(progressOf(state, mode), LEVELS.length - 1);
+  const level = levelAt(mode, levelIndex);
+  const idleLevel = LEVELS[Math.min(state.progress, LEVELS.length - 1)];
   const chapter = CHAPTERS[level.chapter];
   const dailyDone = state.lastDaily === today(state);
   const loot = idleLoot(state, now);
   const power = teamPower(state);
   const squad = team(state);
 
-  const bg = arenaOf(level.chapter);
+  const bg = arenaOf(idleLevel.chapter);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     if (Math.abs(w - arena.w) > 1 || Math.abs(h - arena.h) > 1) setArena({ w, h });
   };
 
-  const challenge = () => open({ kind: 'prep', level: levelIndex });
+  const challenge = () => {
+    if (finished && mode < 2) { tap(); setState(setMode(state, (mode + 1) as Mode)); return; }
+    open({ kind: 'prep', level: levelIndex });
+  };
 
   const harvest = () => {
     const r = claimIdle(state);
@@ -91,7 +97,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
       {/* Bandeau : où l'équipe combat, et quelle vague. */}
       <View style={styles.stage}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.stageTitle} numberOfLines={1}>{chapter.label} · {chapter.title}</Text>
+          <Text style={styles.stageTitle} numberOfLines={1}>{CHAPTERS[idleLevel.chapter].label} · {CHAPTERS[idleLevel.chapter].title}</Text>
           <Text style={styles.stageSub} numberOfLines={1}>Combat automatique · vague {wave} · ⚔ {fmt(power)}</Text>
         </View>
         <View style={styles.live}>
@@ -126,7 +132,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
               mode="idle"
               auto
               team={squad}
-              foe={(w, slot) => foeOf({ ...level, boss: false, elite: false }, w - 1, slot)}
+              foe={(w, slot) => foeOf({ ...idleLevel, boss: false, elite: false }, w - 1, slot)}
               width={arena.w}
               height={arena.h}
               onWave={setWave}
@@ -182,11 +188,15 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
         </View>
 
         <GoldPlate
-          title={finished ? 'Histoire terminée' : level.boss ? 'Défier le boss' : level.elite ? `Défier le gardien ${level.name}` : `Défier l'étape ${level.name}`}
-          subtitle={finished ? 'mode Difficile bientôt' : level.boss ? `${level.name} · puissance ${fmt(level.need)}` : `${chapter.label} · puissance conseillée ${fmt(level.need)}`}
+          title={finished ? (mode < 2 ? `Passer en ${MODES[mode + 1].name}` : 'Histoire terminée') : level.boss ? 'Défier le boss' : level.elite ? `Défier le gardien ${level.name}` : `Défier l'étape ${level.name}`}
+          subtitle={
+            finished
+              ? mode < 2 ? `Histoire finie en ${MODES[mode].name} · puissance ×${MODES[mode + 1].need}, butin ×${MODES[mode + 1].loot}` : 'Le Néant est vaincu dans tous les modes'
+              : `${mode ? `${MODES[mode].name} · ` : ''}${level.boss ? `${level.name} · puissance ${fmt(level.need)}` : `${chapter.label} · puissance conseillée ${fmt(level.need)}`}`
+          }
           icon={<SwordsIcon size={24} color="#3b2410" />}
           onPress={challenge}
-          disabled={finished}
+          disabled={finished && mode >= 2}
           style={{ marginHorizontal: 18 }}
         />
       </View>

@@ -3,7 +3,7 @@
 
 import {
   BASE_RANK, ENERGY_MAX, FEATURED, FEATURED_4, HERO_BY_ID, Hero, LEVELS, MOON_PRICE, PACKS, PACK_BONUS,
-  CHAPTERS, chapterStart, CONCORD_SIZE, LEVELS_VERSION, OLD_CHAPTER_LEVELS, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST, Level,
+  CHAPTERS, chapterStart, CONCORD_SIZE, LEVELS_VERSION, OLD_CHAPTER_LEVELS, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST, Level, levelAt, Mode, MODES,
 } from './data';
 import { countStars } from './objectives';
 
@@ -28,8 +28,10 @@ export type GameState = {
   teamLevel: number;
   energy: number;
   energyDay: string;
-  progress: number; // index du prochain niveau d'histoire
-  stars: Record<number, number>; // étoiles par niveau (0 à 3)
+  progress: number; // index du prochain niveau d'histoire (mode Normal)
+  mode: Mode; // mode d'histoire affiché sur l'Axis (Normal, Difficile, Extrême)
+  modeProgress: number[]; // index du prochain niveau en Difficile puis en Extrême
+  stars: Record<number, number>; // étoiles par niveau (0 à 3), clé starKey(mode, niveau)
   starMask: Record<number, number>; // objectifs d'étoiles déjà réussis par niveau (bit 0 = victoire…)
   pass: boolean;
   passFree: number;
@@ -86,6 +88,8 @@ export const freshState = (): GameState => ({
   energy: ENERGY_MAX,
   energyDay: '',
   progress: 0,
+  mode: 0,
+  modeProgress: [0, 0],
   stars: {},
   starMask: {},
   pass: false,
@@ -178,6 +182,8 @@ export function normalize(saved: Partial<GameState> | null): GameState {
       s.level[id] = Math.min(levelCap(s, id), 1 + Math.round((s.teamLevel - 1) * 2.5));
     }
   }
+  if (!Array.isArray(s.modeProgress) || s.modeProgress.length < 2) s.modeProgress = [0, 0];
+  if (!modeOpen(s, s.mode)) s.mode = 0;
   if (s.energyDay !== today(s)) {
     s.energy = ENERGY_MAX;
     s.energyDay = today(s);
@@ -198,6 +204,22 @@ export function unlockLabel(progress: number) {
   return L.boss ? `Vaincre ${L.name} (fin du ${CHAPTERS[L.chapter].label})` : `Gagner l'étape ${L.name}`;
 }
 export const rankUnlocked = (s: GameState, rank: number) => s.progress >= RANK_UNLOCK[rank];
+
+// --- Modes de l'histoire ---
+
+/** Index du prochain niveau à gagner dans un mode. */
+export const progressOf = (s: GameState, mode: Mode) => (mode ? s.modeProgress?.[mode - 1] ?? 0 : s.progress);
+/** Difficile s'ouvre après la Finale, Extrême après la Finale en Difficile. */
+export const modeOpen = (s: GameState, mode: Mode) => !mode || progressOf(s, (mode - 1) as Mode) >= LEVELS.length;
+/** Clé des étoiles d'un niveau : le mode Normal garde les index d'origine. */
+export const starKey = (mode: Mode, level: number) => mode * LEVELS.length + level;
+/** Avancée qui règle le butin d'attente et l'entraînement : les modes Difficile et Extrême comptent pour un quart. */
+export const idleProgress = (s: GameState) => s.progress + ((s.modeProgress?.[0] ?? 0) + (s.modeProgress?.[1] ?? 0)) / 4;
+
+export function setMode(state: GameState, mode: Mode) {
+  if (!modeOpen(state, mode) || state.mode === mode) return state;
+  return { ...state, mode };
+}
 
 export type AscendCheck = {
   next: number | null; copies: number; gold: number; shards: number; ok: boolean; missing: string; locked: string;
@@ -430,47 +452,56 @@ export type FightResult = {
 };
 
 /** Butin d'une victoire ; l'ambroisie (gems) n'est donnée qu'à la première victoire. */
-export function levelRewards(L: Level) {
+export function levelRewards(L: Level, mode: Mode = 0) {
+  const k = MODES[mode].loot;
   return {
-    gold: L.boss ? 3000 : L.elite ? 1200 : 300 + L.chapter * 60,
-    ichor: L.boss ? 2000 : L.elite ? 800 : 200 + L.chapter * 40,
-    shards: L.boss ? 30 : L.elite ? 12 : 3,
-    gems: L.boss ? 200 : L.elite ? 50 : 10,
+    gold: Math.round((L.boss ? 3000 : L.elite ? 1200 : 300 + L.chapter * 60) * k),
+    ichor: Math.round((L.boss ? 2000 : L.elite ? 800 : 200 + L.chapter * 40) * k),
+    shards: Math.round((L.boss ? 30 : L.elite ? 12 : 3) * k),
+    gems: Math.round((L.boss ? 200 : L.elite ? 50 : 10) * k),
   };
 }
 
 /** Applique l'issue d'un combat joué (gagné ou non, étoiles selon les PV restants). */
 /** Objectifs déjà réussis sur un niveau (les anciennes sauvegardes n'ont que le nombre d'étoiles). */
-export const starMaskOf = (s: GameState, level: number) => s.starMask?.[level] ?? ((1 << (s.stars[level] ?? 0)) - 1);
+export const starMaskOf = (s: GameState, level: number, mode: Mode = s.mode ?? 0) => {
+  const key = starKey(mode, level);
+  return s.starMask?.[key] ?? ((1 << (s.stars[key] ?? 0)) - 1);
+};
 
 /** `mask` : objectifs réussis pendant ce combat. Les étoiles se cumulent d'une tentative à l'autre. */
-export function resolveFight(state: GameState, level: number, win: boolean, mask: number, power: number): { state: GameState; result: FightResult } {
+export function resolveFight(state: GameState, level: number, win: boolean, mask: number, power: number, mode: Mode = state.mode ?? 0): { state: GameState; result: FightResult } {
   const s = clone(state);
-  const L = LEVELS[level];
+  const L = levelAt(mode, level);
   let reward = 0;
   let gold = 0;
   track(s, 'fight');
   if (win) {
     track(s, 'win');
-    const r = levelRewards(L);
+    const r = levelRewards(L, mode);
     gold = r.gold;
     s.gold += gold;
     s.shards += r.shards;
     s.ichor += r.ichor;
-    if (level >= s.progress) {
-      s.progress = level + 1;
-      reward = levelRewards(L).gems;
+    if (level >= progressOf(s, mode)) {
+      if (mode) {
+        const mp = [...(s.modeProgress ?? [0, 0])];
+        mp[mode - 1] = level + 1;
+        s.modeProgress = mp;
+      } else s.progress = level + 1;
+      reward = r.gems;
       s.gems += reward;
     }
-    const all = starMaskOf(state, level) | mask;
-    s.starMask = { ...(s.starMask ?? {}), [level]: all };
-    s.stars[level] = countStars(all);
+    const key = starKey(mode, level);
+    const all = starMaskOf(state, level, mode) | mask;
+    s.starMask = { ...(s.starMask ?? {}), [key]: all };
+    s.stars[key] = countStars(all);
   }
   return { state: s, result: { level, win, stars: win ? countStars(mask) : 0, mask: win ? mask : 0, reward, gold, power, need: L.need } };
 }
 
 /** Entraînement : de l'énergie contre de l'ichor (pour les niveaux des héros). */
-export const trainGain = (s: GameState) => 600 + s.progress * 12;
+export const trainGain = (s: GameState) => 400 + idleProgress(s) * 6;
 export function train(state: GameState): { state: GameState; message: string } {
   if (state.energy < TRAIN_COST) return { state, message: "Plus assez d'énergie. Revenez demain." };
   const s = clone(state);
@@ -485,13 +516,20 @@ export function train(state: GameState): { state: GameState; message: string } {
 /** Le butin s'accumule au plus pendant 12 h, puis il faut le récolter. */
 export const IDLE_CAP_MIN = 12 * 60;
 
-/** Gains par minute, selon l'avancée dans l'histoire. */
-export const idleRates = (s: GameState) => ({
-  gold: 20 + s.progress * 1.2,
-  gems: 0.1 + s.progress * 0.002, // environ 6 ambroisie par heure au début
-  shards: 0.08 + s.progress * 0.0008, // environ 5 éclats d'étoile par heure au début
-  ichor: 12 + s.progress * 0.8,
-});
+/**
+ * Gains par minute, selon l'avancée dans l'histoire (modes Difficile et Extrême compris).
+ * L'or et l'ichor grimpent plus vite en fin d'histoire, quand les niveaux des héros coûtent cher ;
+ * l'ambroisie et les éclats restent modestes (environ 75 ambroisie et 30 éclats par jour au début).
+ */
+export const idleRates = (s: GameState) => {
+  const p = idleProgress(s);
+  return {
+    gold: 10 + p * 0.2 + p * p * 0.0008,
+    gems: 0.05 + p * 0.0001,
+    shards: 0.02 + p * 0.0001,
+    ichor: 6 + p * 0.14 + p * p * 0.0005,
+  };
+};
 
 export function idleLoot(s: GameState, now = Date.now()) {
   const minutes = Math.min(IDLE_CAP_MIN, Math.max(0, (now - s.idleSince) / 60000));

@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Image, LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, HERO_BY_ID, LEVELS, ROSTER } from '../game/data';
+import { CHAPTERS, HERO_BY_ID, levelAt, MODES, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { combos, fmt, heroLevel, heroPower, heroRank, setSquad, squadPower, starMaskOf, team } from '../game/logic';
 import { Float, Pulse, PopIn } from '../ui/anim';
@@ -22,7 +22,8 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
 }) {
   const { state, setState, showToast } = useGame();
   const { width, height } = useWindowDimensions();
-  const L = LEVELS[level];
+  const mode = state.mode ?? 0;
+  const L = levelAt(mode, level);
   const chapter = CHAPTERS[L.chapter];
   const [picked, setPicked] = useState<string[]>(() => team(state).map((h) => h.id));
   const [auto, setAuto] = useState(state.autoFight ?? true);
@@ -75,7 +76,10 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
         <StoneSquare onPress={onClose} />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{L.boss ? L.name : stepName}</Text>
-          <Text style={styles.sub} numberOfLines={1}>{L.boss ? 'Boss · ' : ''}{chapter.label} · {chapter.title}</Text>
+          <Text style={styles.sub} numberOfLines={1}>
+            {mode ? <Text style={{ color: MODES[mode].color, fontFamily: F.uiBold }}>{`${MODES[mode].name} · `}</Text> : null}
+            {L.boss ? 'Boss · ' : ''}{chapter.label} · {chapter.title}
+          </Text>
         </View>
         <View style={{ width: 44 }} />
       </View>

@@ -1,10 +1,11 @@
 // Carte de l'Axis : une île flottante par chapitre, de la Grèce (en bas) au Néant (en haut).
+// Une fois la Finale vaincue, l'histoire se rejoue en Difficile, puis en Extrême (sélecteur sous l'équipe).
 import { useRef } from 'react';
 import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, CONCORD_UNLOCK, ENERGY_MAX, LEVELS, RANK_UNLOCK, RANKS, TRAIN_COST } from '../game/data';
+import { CHAPTERS, CONCORD_UNLOCK, ENERGY_MAX, levelAt, LEVELS, Mode, MODES, RANK_UNLOCK, RANKS, TRAIN_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { concordCircle, fmt, team, teamPower, train, trainGain } from '../game/logic';
+import { concordCircle, fmt, modeOpen, progressOf, setMode, starKey, team, teamPower, train, trainGain } from '../game/logic';
 import { Float } from '../ui/anim';
 import { DECOR, ISLAND } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
@@ -30,9 +31,17 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
   const { width, height } = useWindowDimensions();
   const scroll = useRef<ScrollViewInstance>(null);
-  const current = Math.min(state.progress, LEVELS.length - 1);
-  const selected = current;
-  const L = LEVELS[selected];
+  const mode = state.mode ?? 0;
+  const progress = progressOf(state, mode);
+  const finished = progress >= LEVELS.length;
+  const selected = Math.min(progress, LEVELS.length - 1);
+  const L = levelAt(mode, selected);
+
+  const pickMode = (m: Mode) => {
+    tap();
+    if (!modeOpen(state, m)) return showToast(`Terminez la Finale en ${MODES[m - 1].name} pour ouvrir le mode ${MODES[m].name}.`);
+    setState(setMode(state, m));
+  };
   const power = teamPower(state);
 
   const onFight = () => open({ kind: 'prep', level: selected });
@@ -58,17 +67,31 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
           <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Puissance</Text><Text style={styles.statValue}>⚔ {fmt(power)}</Text></View>
           <View style={styles.stat}><Text style={styles.statLabel} numberOfLines={1}>Concorde</Text><Text style={styles.statValue}>Niv. {concordCircle(state).level}</Text></View>
         </View>
+        {/* Modes de l'histoire : Difficile s'ouvre après la Finale, Extrême après la Finale en Difficile. */}
+        <View style={styles.modes}>
+          {MODES.map((m, i) => {
+            const open = modeOpen(state, i as Mode);
+            const on = mode === i;
+            return (
+              <Pressable key={m.name} onPress={() => pickMode(i as Mode)} style={[styles.modeChip, on && { backgroundColor: m.color, borderColor: m.color }, !open && { opacity: 0.55 }]}>
+                {!open ? <LockIcon size={12} color="#6a5a48" /> : null}
+                <Text style={[styles.modeText, on && { color: '#2a1408' }]} numberOfLines={1}>{m.name}</Text>
+                {open && i ? <Text style={[styles.modeSub, on && { color: '#2a1408' }]}>×{m.need}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       <ScrollView ref={scroll} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ paddingVertical: 20 }}>
         {chapters.map(({ c, ci }, k) => {
           const levels = LEVELS.map((l, i) => ({ l, i })).filter(({ l }) => l.chapter === ci);
           const first = levels[0].i;
-          const cleared = levels.filter(({ i }) => i < state.progress).length;
-          const locked = first > state.progress;
+          const cleared = levels.filter(({ i }) => i < progress).length;
+          const locked = first > progress;
           const done = cleared === c.levels;
-          const isCurrent = L.chapter === ci;
-          const starsTotal = levels.reduce((s, { i }) => s + (state.stars[i] ?? 0), 0);
+          const isCurrent = !finished && L.chapter === ci;
+          const starsTotal = levels.reduce((s, { i }) => s + (state.stars[starKey(mode, i)] ?? 0), 0);
           const left = k % 2 === 0;
           return (
             <View key={ci} style={[styles.island, { alignItems: left ? 'flex-start' : 'flex-end' }]}>
@@ -91,7 +114,7 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
                   {!locked && !done ? (
                     <View style={styles.plaqueBar}><View style={[styles.plaqueFill, { width: `${(cleared / c.levels) * 100}%` }]} /></View>
                   ) : null}
-                  {chapterUnlocks(first, first + c.levels).length ? (
+                  {!mode && chapterUnlocks(first, first + c.levels).length ? (
                     <Text style={[styles.unlocks, done && { opacity: 0.6 }]} numberOfLines={2}>
                       {done ? '✓ ' : '🔓 '}{chapterUnlocks(first, first + c.levels).join(' · ')}
                     </Text>
@@ -105,12 +128,23 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
 
       <View style={styles.bottom}>
         <View style={styles.levelInfo}>
-          <Text style={styles.levelName} numberOfLines={1}>
-            {CHAPTERS[L.chapter].label} · {L.boss ? `Boss : ${L.name}` : `${L.elite ? 'gardien' : 'étape'} ${L.name}`}
-          </Text>
-          <Text numberOfLines={1} style={[styles.need, { color: power >= L.need ? '#2a6a2a' : '#a8301a' }]}>
-            Puissance conseillée {fmt(L.need)} · la vôtre {fmt(power)}
-          </Text>
+          {finished ? (
+            <>
+              <Text style={styles.levelName} numberOfLines={1}>Histoire terminée en {MODES[mode].name} !</Text>
+              <Text numberOfLines={1} style={[styles.need, { color: '#2a6a2a' }]}>
+                {mode < 2 ? `Le mode ${MODES[mode + 1].name} est ouvert : puissance ×${MODES[mode + 1].need}, butin ×${MODES[mode + 1].loot}.` : 'Vous avez vaincu le Néant dans tous les modes.'}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.levelName} numberOfLines={1}>
+                {mode ? `${MODES[mode].name} · ` : ''}{CHAPTERS[L.chapter].label} · {L.boss ? `Boss : ${L.name}` : `${L.elite ? 'gardien' : 'étape'} ${L.name}`}
+              </Text>
+              <Text numberOfLines={1} style={[styles.need, { color: power >= L.need ? '#2a6a2a' : '#a8301a' }]}>
+                Puissance conseillée {fmt(L.need)} · la vôtre {fmt(power)}
+              </Text>
+            </>
+          )}
         </View>
         <View style={styles.actions}>
           <Shard
@@ -126,13 +160,11 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
               </View>
             </View>
           </Shard>
-          <GoldPlate
-            title="Continuer"
-            icon={<SwordsIcon size={24} color="#3b2410" />}
-            onPress={onFight}
-            style={{ flex: 1.4 }}
-            disabled={state.progress >= LEVELS.length && selected >= LEVELS.length}
-          />
+          {finished && mode < 2 ? (
+            <GoldPlate title={MODES[mode + 1].name} icon={<SwordsIcon size={24} color="#3b2410" />} onPress={() => pickMode((mode + 1) as Mode)} style={{ flex: 1.4 }} />
+          ) : (
+            <GoldPlate title="Continuer" icon={<SwordsIcon size={24} color="#3b2410" />} onPress={onFight} style={{ flex: 1.4 }} disabled={finished} />
+          )}
         </View>
       </View>
     </View>
@@ -144,6 +176,13 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 6 },
   title: { fontFamily: F.title, fontSize: 36, color: '#5a4a3a' },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8 },
+  modes: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 8 },
+  modeChip: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4, borderRadius: 14,
+    backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#cfc6b6',
+  },
+  modeText: { fontFamily: F.uiBold, fontSize: 14, color: '#4a3a28' },
+  modeSub: { fontFamily: F.ui, fontSize: 11, color: '#7a6a58' },
   teamFace: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: '#b8743a' },
   stat: { flex: 1, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#cfc6b6', borderRadius: 4, paddingVertical: 2, alignItems: 'center' },
   statLabel: { fontFamily: F.ui, fontSize: 12, color: '#5a4a3a' },

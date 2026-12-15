@@ -160,11 +160,15 @@ export const RANK_UNLOCK: number[] = [0, 0, 25, 100, 125, 150, 200, 250, 300];
 /** Plafond de niveau d'un héros selon son rang. */
 export const LEVEL_CAP: number[] = [20, 40, 60, 80, 100, 120, 140, 160, 200];
 
-/** Coût pour passer du niveau `lvl` à `lvl + 1` ; une percée tous les 10 niveaux demande des éclats. */
+/**
+ * Coût pour passer du niveau `lvl` à `lvl + 1` ; une percée tous les 10 niveaux demande des éclats.
+ * La courbe est réglée pour que l'or et l'ichor freinent chaque jour la montée des héros
+ * (simulation d'un joueur gratuit : la Finale tombe vers le 50e jour de jeu).
+ */
 export function levelCost(lvl: number) {
   return {
-    gold: Math.round((12 * Math.pow(lvl, 1.5)) / 10) * 10,
-    ichor: Math.round((8 * Math.pow(lvl, 1.45)) / 5) * 5,
+    gold: Math.round((200 * Math.pow(lvl, 1.35)) / 10) * 10,
+    ichor: Math.round((150 * Math.pow(lvl, 1.35)) / 5) * 5,
     shards: lvl % 10 === 0 ? 3 + (lvl / 10) * 2 : 0,
   };
 }
@@ -222,6 +226,21 @@ export const LEVELS: Level[] = CHAPTERS.flatMap((c, ci) => {
     return { chapter: ci, index: k, boss, elite, need, name: boss ? c.boss : `${ci ? ci : 'P'}-${k + 1}` };
   });
 });
+
+/**
+ * Modes de l'histoire : une fois la Finale vaincue, l'histoire se rejoue en Difficile, puis en Extrême.
+ * Mêmes niveaux, puissance conseillée multipliée, butin plus riche.
+ */
+export type Mode = 0 | 1 | 2;
+export const MODES: { name: string; need: number; loot: number; color: string }[] = [
+  { name: 'Normal', need: 1, loot: 1, color: '#e7b54a' },
+  { name: 'Difficile', need: 2.5, loot: 1.6, color: '#ff8a4a' },
+  { name: 'Extrême', need: 5, loot: 2.4, color: '#ff4a6a' },
+];
+
+/** Un niveau dans un mode donné (puissance conseillée ajustée). */
+export const levelAt = (mode: Mode, i: number): Level =>
+  mode ? { ...LEVELS[i], need: Math.round((LEVELS[i].need * MODES[mode].need) / 10) * 10 } : LEVELS[i];
 
 /** Index du premier niveau d'un chapitre. */
 export const chapterStart = (ci: number) => CHAPTERS.slice(0, ci).reduce((n, c) => n + c.levels, 0);
