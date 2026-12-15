@@ -6,12 +6,13 @@ import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from '
 
 import { CHAPTERS, HERO_BY_ID, LEVELS, ROSTER } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { combos, heroLevel, heroRank, fmt, heroPower, setSquad, squadPower, team } from '../game/logic';
+import { combos, heroLevel, heroRank, fmt, starMaskOf, heroPower, setSquad, squadPower, team } from '../game/logic';
 import { FadeIn, Float, PopIn } from '../ui/anim';
 import { arenaOf, foeOf } from '../ui/assets';
 import { HeroCard } from '../ui/HeroCard';
 import { Backdrop, GoldPlate, Meander, Shard, StoneSquare, tap } from '../ui/kit';
 import { SwordsIcon } from '../ui/icons';
+import { ObjectiveList } from '../ui/ObjectiveList';
 import { C, F, textShadow } from '../ui/theme';
 
 export function PrepOverlay({ level, topInset, onClose, onStart }: {
@@ -108,6 +109,11 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
           </View>
         </View>
 
+        <Text style={styles.section}>Objectifs · 3 étoiles</Text>
+        <View style={styles.objBox}>
+          <ObjectiveList level={level} mask={starMaskOf(state, level)} heroes={heroes} />
+        </View>
+
         <Text style={styles.section}>Combos actifs</Text>
         {active.length ? (
           <View style={{ gap: 6 }}>
@@ -168,6 +174,7 @@ const styles = StyleSheet.create({
   enemy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, backgroundColor: 'rgba(60,14,14,0.7)', borderWidth: 1.5, borderColor: '#8a2a1a' },
   enemyName: { fontFamily: F.title, fontSize: 17, color: '#ffb0a0' },
   enemyInfo: { fontFamily: F.ui, fontSize: 13, color: C.ink },
+  objBox: { backgroundColor: 'rgba(26,6,9,0.75)', borderRadius: 8, borderWidth: 1.5, borderColor: '#6a4a2a', padding: 8 },
   section: { fontFamily: F.uiBold, fontSize: 14, color: C.goldLight, marginBottom: -4 },
   slots: { flexDirection: 'row', gap: 8 },
   empty: { borderRadius: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(231,181,74,0.5)', alignItems: 'center', justifyContent: 'center' },

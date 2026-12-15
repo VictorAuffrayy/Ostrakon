@@ -40,7 +40,7 @@ export function Battle({
   control?: { current: BattleControl | null };
   onGauges?: (g: HeroGauge[]) => void;
   onWave?: (wave: number, total: number) => void;
-  onEnd?: (win: boolean, hpLeft: number) => void;
+  onEnd?: (win: boolean, hpLeft: number, dead: number, seconds: number) => void;
   onTime?: (secondsLeft: number) => void;
 }) {
   const story = mode === 'story';
@@ -102,7 +102,9 @@ export function Battle({
     if (ended.current) return;
     ended.current = true;
     const left = units.reduce((s, u) => s + Math.max(0, u.hp), 0) / (HERO_MAX * Math.max(1, units.length));
-    timers.current.push(setTimeout(() => onEnd?.(win, left), 900));
+    const dead = units.filter((u) => u.dead).length;
+    const seconds = Math.round(elapsed.current);
+    timers.current.push(setTimeout(() => onEnd?.(win, left, dead, seconds), 900));
   };
 
   const hitMob = (m: number, raw: number, crit: boolean) => {

@@ -5,6 +5,7 @@ import {
   BASE_RANK, ENERGY_MAX, FEATURED, FEATURED_4, HERO_BY_ID, Hero, LEVELS, MOON_PRICE, PACKS, PACK_BONUS,
   CHAPTERS, chapterStart, CONCORD_SIZE, LEVELS_VERSION, OLD_CHAPTER_LEVELS, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST, Level,
 } from './data';
+import { countStars } from './objectives';
 
 export type GameState = {
   version: 1;
@@ -28,7 +29,8 @@ export type GameState = {
   energy: number;
   energyDay: string;
   progress: number; // index du prochain niveau d'histoire
-  stars: Record<number, number>;
+  stars: Record<number, number>; // étoiles par niveau (0 à 3)
+  starMask: Record<number, number>; // objectifs d'étoiles déjà réussis par niveau (bit 0 = victoire…)
   pass: boolean;
   passFree: number;
   passHeroic: number;
@@ -40,6 +42,26 @@ export type GameState = {
   level: Record<string, number>; // niveau propre de chaque héros (absent = 1)
   ichor: number; // ichor, pour monter les niveaux des héros
   levelsVersion: number; // découpage des chapitres de la sauvegarde (2 = 50 niveaux par chapitre)
+  guild: string; // id de la phratrie rejointe ('' = aucune)
+  guildXp: number;
+  guildCoins: number; // jetons de phratrie
+  guildDonated: string; // jour du dernier don
+  guildBossDay: string; // jour du dernier assaut contre le boss de phratrie
+  guildBossDamage: number; // dégâts cumulés de la phratrie sur le boss
+  eventDays: number; // jours de connexion comptés pour l'événement des Panathénées
+  eventLast: string; // dernier jour compté
+  eventClaims: Record<string, boolean>; // paliers d'événements déjà récupérés
+  quests: QuestLog; // compteurs des quêtes du jour et de la semaine
+};
+
+/** Actions comptées par les quêtes. */
+export type QuestKey = 'win' | 'fight' | 'pull' | 'idle' | 'levelup' | 'ascend' | 'train' | 'offering' | 'donate' | 'boss';
+export type QuestLog = {
+  day: string; // jour des compteurs `d`
+  week: string; // semaine des compteurs `w`
+  d: Partial<Record<QuestKey, number>>;
+  w: Partial<Record<QuestKey, number>>;
+  claimed: Record<string, boolean>; // 'd:<id>' et 'w:<id>' remis à zéro avec leur période ; 'c:<id>' pour l'histoire
 };
 
 export const freshState = (): GameState => ({
@@ -65,6 +87,7 @@ export const freshState = (): GameState => ({
   energyDay: '',
   progress: 0,
   stars: {},
+  starMask: {},
   pass: false,
   passFree: 0,
   passHeroic: 0,
@@ -76,6 +99,16 @@ export const freshState = (): GameState => ({
   level: {},
   ichor: 3000,
   levelsVersion: LEVELS_VERSION,
+  guild: '',
+  guildXp: 0,
+  guildCoins: 0,
+  guildDonated: '',
+  guildBossDay: '',
+  guildBossDamage: 0,
+  eventDays: 0,
+  eventLast: '',
+  eventClaims: {},
+  quests: { day: '', week: '', d: {}, w: {}, claimed: {} },
 });
 
 /** Convertit un index de niveau de l'ancien découpage (5 puis 10 par chapitre) vers 50 par chapitre. */
@@ -87,7 +120,33 @@ function migrateLevelIndex(old: number) {
   return chapterStart(ci) + Math.floor((rest * CHAPTERS[ci].levels) / OLD_CHAPTER_LEVELS[ci]);
 }
 
-const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
+export const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
+
+/** Lundi de la semaine en cours : les quêtes hebdomadaires repartent chaque lundi. */
+export const thisWeek = (s: GameState) => {
+  const d = new Date();
+  d.setDate(d.getDate() + s.dayOffset - ((d.getDay() + 6) % 7));
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+
+/** Remet à zéro les quêtes du jour ou de la semaine si la période a changé (état déjà cloné). */
+export function rollQuests(s: GameState) {
+  const q = (s.quests = s.quests ?? { day: '', week: '', d: {}, w: {}, claimed: {} });
+  const day = today(s);
+  const week = thisWeek(s);
+  const keep = (prefix: string) => Object.fromEntries(Object.entries(q.claimed).filter(([k]) => !k.startsWith(prefix)));
+  if (q.day !== day) { q.day = day; q.d = {}; q.claimed = keep('d:'); }
+  if (q.week !== week) { q.week = week; q.w = {}; q.claimed = keep('w:'); }
+  return q;
+}
+
+/** Compte une action pour les quêtes (état déjà cloné). */
+export function track(s: GameState, key: QuestKey, n = 1) {
+  if (n <= 0) return;
+  const q = rollQuests(s);
+  q.d[key] = (q.d[key] ?? 0) + n;
+  q.w[key] = (q.w[key] ?? 0) + n;
+}
 
 export const today = (s: GameState) => {
   const d = new Date();
@@ -177,6 +236,7 @@ export function ascend(state: GameState, id: string): { state: GameState; messag
   s.gold -= c.gold;
   s.shards -= c.shards;
   s.rank = { ...(s.rank ?? {}), [id]: c.next };
+  track(s, 'ascend');
   return { state: s, message: `${HERO_BY_ID[id].name} devient ${RANKS[c.next].name} !`, ok: true };
 }
 
@@ -238,6 +298,7 @@ export function levelUp(state: GameState, id: string, times = 1): { state: GameS
     const c = levelCheck(state, id);
     return { state, gained, message: c.capped ? `Plafond du rang atteint (niveau ${c.cap}). Faites-le monter de rang.` : c.missing };
   }
+  track(s as GameState, 'levelup', gained);
   return { state: s, gained, message: `${HERO_BY_ID[id].name} passe niveau ${heroLevel(s, id)}` };
 }
 
@@ -351,6 +412,7 @@ export function summon(state: GameState, count: number): { state: GameState; res
   const s = clone(state);
   s.gems -= PULL_COST * count;
   const results = Array.from({ length: count }, () => rollOne(s));
+  track(s, 'pull', count);
   return { state: s, results };
 }
 
@@ -359,7 +421,8 @@ export function summon(state: GameState, count: number): { state: GameState; res
 export type FightResult = {
   level: number;
   win: boolean;
-  stars: number;
+  stars: number; // étoiles gagnées pendant ce combat
+  mask: number; // objectifs réussis pendant ce combat
   reward: number;
   gold: number;
   power: number;
@@ -377,12 +440,18 @@ export function levelRewards(L: Level) {
 }
 
 /** Applique l'issue d'un combat joué (gagné ou non, étoiles selon les PV restants). */
-export function resolveFight(state: GameState, level: number, win: boolean, stars: number, power: number): { state: GameState; result: FightResult } {
+/** Objectifs déjà réussis sur un niveau (les anciennes sauvegardes n'ont que le nombre d'étoiles). */
+export const starMaskOf = (s: GameState, level: number) => s.starMask?.[level] ?? ((1 << (s.stars[level] ?? 0)) - 1);
+
+/** `mask` : objectifs réussis pendant ce combat. Les étoiles se cumulent d'une tentative à l'autre. */
+export function resolveFight(state: GameState, level: number, win: boolean, mask: number, power: number): { state: GameState; result: FightResult } {
   const s = clone(state);
   const L = LEVELS[level];
   let reward = 0;
   let gold = 0;
+  track(s, 'fight');
   if (win) {
+    track(s, 'win');
     const r = levelRewards(L);
     gold = r.gold;
     s.gold += gold;
@@ -393,9 +462,11 @@ export function resolveFight(state: GameState, level: number, win: boolean, star
       reward = levelRewards(L).gems;
       s.gems += reward;
     }
-    s.stars[level] = Math.max(s.stars[level] ?? 0, stars);
+    const all = starMaskOf(state, level) | mask;
+    s.starMask = { ...(s.starMask ?? {}), [level]: all };
+    s.stars[level] = countStars(all);
   }
-  return { state: s, result: { level, win, stars: win ? stars : 0, reward, gold, power, need: L.need } };
+  return { state: s, result: { level, win, stars: win ? countStars(mask) : 0, mask: win ? mask : 0, reward, gold, power, need: L.need } };
 }
 
 /** Entraînement : de l'énergie contre de l'ichor (pour les niveaux des héros). */
@@ -405,6 +476,7 @@ export function train(state: GameState): { state: GameState; message: string } {
   const s = clone(state);
   s.energy -= TRAIN_COST;
   s.ichor += trainGain(state);
+  track(s, 'train');
   return { state: s, message: `Entraînement : +${fmt(trainGain(state))} ichor` };
 }
 
@@ -436,6 +508,7 @@ export function claimIdle(state: GameState, now = Date.now()) {
   s.shards += loot.shards;
   s.ichor += loot.ichor;
   s.idleSince = now;
+  track(s, 'idle');
   return { state: s, message: `Butin : +${fmt(loot.gold)} or · +${fmt(loot.ichor)} ichor${loot.gems ? ` · +${loot.gems} ambroisie` : ''}${loot.shards ? ` · +${loot.shards} éclats` : ''}` };
 }
 
@@ -478,9 +551,16 @@ export function claimPass(state: GameState) {
   const s = clone(state);
   const pl = passLevel(s);
   const got = [...passRewards(s.passFree, pl, false), ...(s.pass ? passRewards(s.passHeroic, pl, true) : [])];
-  const sum = { gems: 0, gold: 0, shards: 0 };
+  s.passFree = pl;
+  if (s.pass) s.passHeroic = pl;
+  return { state: s, message: grant(s, got) };
+}
+
+/** Ajoute des récompenses à l'état (déjà cloné) et renvoie le message à afficher. */
+export function grant(s: GameState, rewards: PassReward[]) {
+  const sum = { gems: 0, gold: 0, shards: 0, ichor: 0 };
   const heroes: string[] = [];
-  for (const r of got) {
+  for (const r of rewards) {
     if (r.kind === 'hero') {
       s.owned[r.id] = (s.owned[r.id] ?? 0) + r.amount;
       heroes.push(HERO_BY_ID[r.id].name);
@@ -489,15 +569,14 @@ export function claimPass(state: GameState) {
   s.gems += sum.gems;
   s.gold += sum.gold;
   s.shards += sum.shards;
-  s.passFree = pl;
-  if (s.pass) s.passHeroic = pl;
-  const parts = [
+  s.ichor += sum.ichor;
+  return [
     sum.gems && `+${fmt(sum.gems)} ambroisie`,
     sum.gold && `+${fmt(sum.gold)} or`,
     sum.shards && `+${fmt(sum.shards)} éclats`,
+    sum.ichor && `+${fmt(sum.ichor)} ichor`,
     ...heroes.map((n) => `${n} ×1`),
-  ].filter(Boolean);
-  return { state: s, message: parts.join(' · ') };
+  ].filter(Boolean).join(' · ');
 }
 
 export function buyPass(state: GameState) {
@@ -519,6 +598,7 @@ export function claimDaily(state: GameState) {
     s.moonUsed++;
   }
   s.lastDaily = today(s);
+  track(s, 'offering');
   s.shards += 15;
   return { state: s, message: `+${gain} ambroisie · +15 éclats d'étoile` };
 }

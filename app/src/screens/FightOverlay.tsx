@@ -1,13 +1,14 @@
 // Combat d'histoire joué en direct : vagues de monstres ou boss, PV des héros, jauges
 // d'ultime (auto ou manuel), vitesse ×1/×2, chrono de 90 s. À la fin, l'issue est
-// appliquée (resolveFight) et le résultat s'affiche : étoiles selon les PV restants.
+// appliquée (resolveFight) et le résultat s'affiche : une étoile par objectif réussi.
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { combos, fmt, FightResult, resolveFight, squadPower, team } from '../game/logic';
+import { combos, fmt, FightResult, resolveFight, squadPower, starMaskOf, team } from '../game/logic';
+import { countStars, objectivesMask, objectivesOf } from '../game/objectives';
 import { Glow, PopIn, Pulse } from '../ui/anim';
 import { arenaOf, foeOf } from '../ui/assets';
 import { Battle, BattleControl, HeroGauge } from '../ui/Battle';
@@ -46,9 +47,10 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
     if (Math.abs(w - arena.w) > 1 || Math.abs(h - arena.h) > 1) setArena({ w, h });
   };
 
-  const onEnd = (win: boolean, hpLeft: number) => {
-    const stars = hpLeft >= 0.6 ? 3 : hpLeft >= 0.3 ? 2 : 1;
-    const r = resolveFight(state, level, win, stars, power);
+  const objectives = objectivesOf(level);
+  const onEnd = (win: boolean, hpLeft: number, dead: number, seconds: number) => {
+    const mask = objectivesMask(level, squad, { win, hpLeft, dead, seconds, auto });
+    const r = resolveFight(state, level, win, mask, power);
     setState(r.state);
     setResult(r.result);
   };
@@ -147,12 +149,22 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
             <Text style={[styles.resultTitle, { color: result.win ? C.gold : C.red }]}>{result.win ? 'Victoire' : 'Défaite'}</Text>
             {result.win ? (
               <>
-                <Stars n={result.stars} dim={3 - result.stars} size={34} />
+                <Stars n={countStars(starMaskOf(state, level))} dim={3 - countStars(starMaskOf(state, level))} size={34} />
                 <Text style={styles.resultText}>
                   {result.reward ? `+${result.reward} ambroisie · ` : ''}+{fmt(result.gold)} or
                   {L.boss && result.reward ? '\nChapitre terminé !' : ''}
                 </Text>
-                <Text style={styles.resultHint}>3 étoiles : finir avec plus de 60 % de PV.</Text>
+                <View style={styles.objList}>
+                  {objectives.map((o, i) => {
+                    const now = !!(result.mask & (1 << i));
+                    const before = !!(starMaskOf(state, level) & (1 << i));
+                    return (
+                      <Text key={i} style={[styles.objLine, { color: now ? '#9ae68a' : before ? C.goldLight : '#c9b8a8' }]}>
+                        {now ? '★' : before ? '★' : '☆'} {o.label}{!now && before ? ' (déjà obtenue)' : ''}
+                      </Text>
+                    );
+                  })}
+                </View>
               </>
             ) : (
               <Text style={styles.resultText}>
@@ -199,6 +211,8 @@ const styles = StyleSheet.create({
   result: { backgroundColor: 'rgba(26,6,9,0.96)', borderRadius: 8, borderWidth: 2, borderColor: C.gold, padding: 20, alignItems: 'center', gap: 8 },
   resultTitle: { fontFamily: F.title, fontSize: 40, ...textShadow },
   resultText: { fontFamily: F.ui, fontSize: 16, color: C.ink, textAlign: 'center' },
+  objList: { alignSelf: 'stretch', gap: 2 },
+  objLine: { fontFamily: F.uiBold, fontSize: 14 },
   resultHint: { fontFamily: F.ui, fontSize: 13, color: C.inkDim },
   resultButtons: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 6, alignItems: 'center' },
 });

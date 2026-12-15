@@ -95,7 +95,7 @@ export const PASS_PRICE = 9.99;
 
 // --- Pass Odyssée : 30 paliers, un palier tous les 5 combats d'histoire gagnés ---
 export type PassReward =
-  | { kind: 'gems' | 'gold' | 'shards'; amount: number }
+  | { kind: 'gems' | 'gold' | 'shards' | 'ichor'; amount: number }
   | { kind: 'hero'; id: string; amount: number }; // exemplaires d'un héros (pour l'ascension)
 
 export const PASS_TIERS = 30;

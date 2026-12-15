@@ -167,12 +167,12 @@ export function StoneSquare({ onPress, children, color = '#cfc6b6' }: { onPress?
 }
 
 /** Titre d'écran gravé, entre deux branches de laurier. */
-export function ScreenTitle({ title, subtitle, color = C.goldLight }: { title: string; subtitle?: string; color?: string }) {
+export function ScreenTitle({ title, subtitle, color = C.goldLight, size }: { title: string; subtitle?: string; color?: string; size?: number }) {
   return (
     <View style={{ alignItems: 'center' }}>
       <View style={styles.row}>
         <Laurel size={28} color={C.gold} />
-        <Text style={[styles.screenTitle, { color }]}>{title}</Text>
+        <Text style={[styles.screenTitle, { color }, size ? { fontSize: size } : null]}>{title}</Text>
         <Laurel size={28} color={C.gold} flip />
       </View>
       {subtitle ? <Text style={styles.screenSub}>{subtitle}</Text> : null}

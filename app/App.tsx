@@ -13,7 +13,11 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { GameProvider, useGame } from './src/game/GameProvider';
 import { AgoraScreen } from './src/screens/AgoraScreen';
 import { ChapterMapOverlay } from './src/screens/ChapterMapOverlay';
+import { EventsOverlay } from './src/screens/EventsOverlay';
 import { FightOverlay } from './src/screens/FightOverlay';
+import { GuildOverlay } from './src/screens/GuildOverlay';
+import { InventoryOverlay } from './src/screens/InventoryOverlay';
+import { QuestsOverlay } from './src/screens/QuestsOverlay';
 import { PrepOverlay } from './src/screens/PrepOverlay';
 import { HeroSheet } from './src/screens/HeroSheet';
 import { HerosScreen } from './src/screens/HerosScreen';
@@ -56,6 +60,14 @@ function Game() {
             <PrepOverlay level={o.level} topInset={insets.top} onClose={close} onStart={() => replace({ kind: 'fight', level: o.level })} />
           ) : o.kind === 'fight' ? (
             <FightOverlay level={o.level} topInset={insets.top} onClose={close} onRetry={() => replace({ kind: 'prep', level: o.level })} />
+          ) : o.kind === 'guild' ? (
+            <GuildOverlay topInset={insets.top} onClose={close} />
+          ) : o.kind === 'events' ? (
+            <EventsOverlay topInset={insets.top} onClose={close} />
+          ) : o.kind === 'quests' ? (
+            <QuestsOverlay topInset={insets.top} onClose={close} go={go} open={open} />
+          ) : o.kind === 'inventory' ? (
+            <InventoryOverlay topInset={insets.top} onClose={close} onOpenHero={(id) => open({ kind: 'hero', id })} />
           ) : o.kind === 'hero' ? (
             <HeroSheet id={o.id} onClose={close} onPlace={() => go('temple')} />
           ) : (

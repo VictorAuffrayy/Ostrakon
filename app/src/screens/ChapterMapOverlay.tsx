@@ -7,10 +7,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import { CHAPTERS, chapterColor, chapterStart, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { favoriteHero, fmt, levelRewards, teamPower } from '../game/logic';
+import { favoriteHero, fmt, levelRewards, starMaskOf, teamPower } from '../game/logic';
 import { Float, Glow, Pulse } from '../ui/anim';
 import { arenaOf, foeOf, ICON } from '../ui/assets';
 import { HeroArt } from '../ui/HeroArt';
+import { ObjectiveList } from '../ui/ObjectiveList';
 import { IchorIcon, LockIcon, SwordsIcon } from '../ui/icons';
 import { Backdrop, GoldPlate, Meander, StoneSquare, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
@@ -39,7 +40,7 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
 
   // Position de chaque niveau : un chemin en lacets ; niveau 1 en bas, boss en haut.
   const topPad = BOSS + 130; // place pour l'en-tête
-  const bottomPad = 230; // place pour le panneau du niveau
+  const bottomPad = 300; // place pour le panneau du niveau
   const total = topPad + count * STEP + bottomPad;
   const pos = useMemo(() => Array.from({ length: count }, (_, k) => {
     const boss = k === count - 1;
@@ -152,6 +153,7 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
             </Text>
           </View>
         </View>
+        <ObjectiveList level={selected} mask={selected < state.progress ? starMaskOf(state, selected) : 0} compact />
         <View style={styles.rewards}>
           <Text style={styles.rewardsLabel}>Butin</Text>
           <Image source={ICON.or} style={styles.rIcon} /><Text style={styles.rText}>{fmt(gold)}</Text>

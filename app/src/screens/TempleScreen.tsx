@@ -6,6 +6,8 @@ import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensi
 
 import { CHAPTERS, LEVELS } from '../game/data';
 import { useGame } from '../game/GameProvider';
+import { questsReady } from '../game/quests';
+import { eventsReady } from '../game/social';
 import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, team, teamPower, today } from '../game/logic';
 import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
 import { arenaOf, BRAND, foeOf, ICON, SHOP } from '../ui/assets';
@@ -101,6 +103,24 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
       </View>
 
       <View style={{ flex: 1, flexDirection: 'row' }}>
+        {/* Colonne gauche : phratrie, événements, inventaire. */}
+        <View style={[styles.side, { width: 56 }]}>
+          <FadeIn delay={150}>
+            <RoundButton label="Phratrie" dot={!!state.guild && (state.guildDonated !== today(state) || state.guildBossDay !== today(state))} onPress={() => open({ kind: 'guild' })}>
+              <Image source={ICON.medHeros} resizeMode="contain" style={styles.sideImg} />
+            </RoundButton>
+          </FadeIn>
+          <FadeIn delay={250}>
+            <RoundButton label="Événements" dot={eventsReady(state) > 0} onPress={() => open({ kind: 'events' })}>
+              <Image source={ICON.ticket} resizeMode="contain" style={styles.sideImg} />
+            </RoundButton>
+          </FadeIn>
+          <FadeIn delay={350}>
+            <RoundButton label="Inventaire" onPress={() => open({ kind: 'inventory' })}>
+              <Image source={SHOP.coffres[0]} resizeMode="contain" style={styles.sideImg} />
+            </RoundButton>
+          </FadeIn>
+        </View>
         <View style={{ flex: 1 }} onLayout={onLayout}>
           {arena.w > 0 ? (
             <Battle
@@ -116,6 +136,11 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
           ) : null}
         </View>
         <View style={styles.side}>
+          <FadeIn delay={50}>
+            <RoundButton label="Quêtes" dot={questsReady(state) > 0} onPress={() => open({ kind: 'quests' })}>
+              <Image source={ICON.medQuete} resizeMode="contain" style={styles.sideImg} />
+            </RoundButton>
+          </FadeIn>
           <FadeIn delay={100}>
             <RoundButton label="Offrande" dot={!dailyDone} onPress={() => { const r = claimDaily(state); setState(r.state); showToast(r.message); }}>
               <AmbrosiaIcon size={30} />
@@ -185,6 +210,7 @@ const styles = StyleSheet.create({
   live: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff4a3a' },
   liveText: { fontFamily: F.uiBold, fontSize: 11, color: '#ffb0a0', letterSpacing: 1 },
+  sideImg: { width: 38, height: 38 },
   side: { width: 62, alignItems: 'center', gap: 10, paddingTop: 10 },
   round: { alignItems: 'center' },
   roundIn: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: '#5a3014', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

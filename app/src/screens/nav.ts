@@ -8,6 +8,10 @@ export type Overlay =
   | { kind: 'fight'; level: number }
   | { kind: 'hero'; id: string }
   | { kind: 'rates' }
+  | { kind: 'guild' }
+  | { kind: 'events' }
+  | { kind: 'inventory' }
+  | { kind: 'quests' }
   | null;
 
 export type ScreenProps = {
