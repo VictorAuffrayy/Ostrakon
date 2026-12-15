@@ -10,7 +10,7 @@ Chaque bloc ci-dessous est un prompt complet : copiez-le tel quel dans Gemini, r
 
 Si une image détourée sort avec un fond qui n'est pas d'un magenta uni, régénérez-la : je retire ce magenta par script.
 
-101 images au total (section 9 : rangs d'ascension ; section 10 : monstres et gardiens des chapitres). Ordre conseillé : Hoplite, Archer crétois, Druide, Prêtresse d'Isis et Zeus d'abord, puis les icônes, puis le reste.
+103 images au total (section 9 : rangs d'ascension ; section 10 : monstres et gardiens des chapitres ; section 11 : préparation et fiche héros). Ordre conseillé : Hoplite, Archer crétois, Druide, Prêtresse d'Isis et Zeus d'abord, puis les icônes, puis le reste.
 
 ## 1. Personnages
 
@@ -1459,6 +1459,42 @@ Fichier : `app/assets/brut/ennemis/gardien-celtes.png`
 Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
 
 Elite guardian enemy illustration for a mobile RPG battle (a mini-boss, bigger and more imposing than common enemies), facing left toward the heroes, whole body visible, menacing pose, subtle glowing aura. Dullahan: headless rider on a black horse, holding his own glowing head high in one hand and a whip of bone in the other, dark green cloak.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+## 11. Préparation et fiche héros
+
+Le socle remplace l'ellipse dorée sous les héros (écran de préparation et fiche héros). Les icônes habillent les médaillons de la fiche et le face-à-face de la préparation.
+
+### 102. Socle de marbre
+
+Fichier : `app/assets/brut/icones/socle.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Game prop: a low round pedestal for a hero to stand on, seen from a three-quarter top view so the flat top is a wide ellipse. White veined marble top, a thin gold meander frieze around the rim, terracotta side band with a black-figure laurel pattern, soft golden light glowing up from the edge. Empty, nothing standing on it.
+
+Image format: landscape 2:1 (1536 × 768).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 103. Icônes de la fiche héros (4 icônes)
+
+Fichier : `app/assets/brut/icones/fiche.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Game icon sprite sheet. Every icon the same size, centered in its own cell, generous equal spacing, same lighting from top left, chunky readable shapes that stay clear at small sizes. 4 UI icons in a 2 by 2 grid:
+1. Round bronze hoplite shield seen from the front, two crossed spears behind it, red rim, plain empty center.
+2. Unrolled papyrus scroll with a red wax seal and a quill, slight glow.
+3. Glowing faceted crystal rising on a beam of golden light with small upward sparks (ascension).
+4. Small bronze arrow-shaped plaque pointing right, with a gold edge (navigation arrow).
 
 Image format: square 1:1 (1024 × 1024).
 
