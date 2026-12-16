@@ -2,6 +2,7 @@
   "expo": {
     "name": "Ostrakon",
     "slug": "ostrakon",
+    "owner": "spydros-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -22,6 +23,11 @@
     "backgroundColor": "#2a0c15",
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5177aa95-1eb3-4434-a500-3c5dcb846496"
+      }
+    }
   }
 }
