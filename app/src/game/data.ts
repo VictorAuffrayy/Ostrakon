@@ -74,6 +74,14 @@ export const HERO_BY_ID: Record<string, Hero> = Object.fromEntries(ROSTER.map((h
 
 export const RARITY_COLOR: Record<Rarity, string> = { 3: '#4e8fd1', 4: '#9b5de5', 5: '#e7b54a' };
 
+// Où trouver chaque ressource (inventaire, coûts manquants).
+export const SOURCES = {
+  gems: 'Premières victoires, butin de combat, quêtes, Pass, événements.',
+  gold: 'Combats d’histoire, butin de combat, quêtes, boss de phratrie.',
+  ichor: 'Combats, butin de combat, entraînement, quêtes.',
+  shards: 'Gardiens et boss, offrande du jour, quêtes, événements.',
+};
+
 // Bannière limitée en cours
 export const FEATURED = 'zeus';
 export const FEATURED_4 = ['athena', 'artemis', 'thor'];
@@ -82,6 +90,8 @@ export const BANNER_DAYS_LEFT = 13;
 export const PULL_COST = 160;
 export const PITY_SOFT = 74;
 export const PITY_HARD = 90;
+export const RATE_5 = 0.006; // chance de base d'un ★5
+export const RATE_4 = 0.051; // chance de base d'un ★4
 export const ENERGY_MAX = 160;
 export const TRAIN_COST = 20;
 

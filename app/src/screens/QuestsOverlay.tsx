@@ -1,6 +1,7 @@
 // Quêtes : onglets Jour / Hebdo / Histoire en bas. Chaque quête : barre de progression, récompense, Récupérer ou Aller.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGame } from '../game/GameProvider';
 import { chestReady, claimChest, claimQuest, DAILY, DAILY_CHEST, Quest, questClaimed, questReady, questsOf, questsReady, QuestTab } from '../game/quests';
@@ -17,6 +18,7 @@ const TABS: [QuestTab, string][] = [['jour', 'Jour'], ['hebdo', 'Hebdo'], ['hist
 export function QuestsOverlay({ topInset, onClose, go, open }: {
   topInset: number; onClose: () => void; go: (t: Tab) => void; open: (o: Overlay) => void;
 }) {
+  const insets = useSafeAreaInsets();
   const { state, setState, showToast } = useGame();
   const [tab, setTab] = useState<QuestTab>('jour');
   const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
@@ -29,7 +31,7 @@ export function QuestsOverlay({ topInset, onClose, go, open }: {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Page title="QUÊTES" subtitle={tab === 'jour' ? 'Remises à zéro chaque jour' : tab === 'hebdo' ? 'Remises à zéro chaque lundi' : 'À faire une seule fois'} topInset={topInset} onClose={onClose} bottomPad={90}>
+      <Page title="QUÊTES" subtitle={tab === 'jour' ? 'Remises à zéro chaque jour' : tab === 'hebdo' ? 'Remises à zéro chaque lundi' : 'À faire une seule fois'} topInset={topInset} onClose={onClose} bottomPad={90 + insets.bottom}>
         {tab === 'jour' ? (
           <View style={styles.chest}>
             {chestReady(state) ? <Glow style={styles.chestGlow} min={0.1} max={0.4} duration={1200} /> : null}
@@ -80,7 +82,7 @@ export function QuestsOverlay({ topInset, onClose, go, open }: {
       </Page>
 
       {/* Onglets en bas, à portée de pouce. */}
-      <View style={styles.tabs}>
+      <View style={[styles.tabs, { paddingBottom: Math.max(14, insets.bottom + 6) }]}>
         {TABS.map(([t, label]) => {
           const n = questsReady(state, t);
           return (
@@ -101,17 +103,17 @@ const styles = StyleSheet.create({
   card: { backgroundColor: 'rgba(58,16,24,0.92)', borderRadius: 10, borderWidth: 1.5, borderColor: '#8f4424', padding: 10, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   reward: { width: 54, height: 54, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1.5, borderColor: '#6a4a2a', alignItems: 'center', justifyContent: 'center' },
-  rewardN: { position: 'absolute', bottom: 0, right: 3, fontFamily: F.uiBold, fontSize: 11, color: '#fff', ...textShadow },
+  rewardN: { position: 'absolute', bottom: 0, right: 3, fontFamily: F.uiBold, fontSize: 12, color: '#fff', ...textShadow },
   qTitle: { fontFamily: F.uiBold, fontSize: 15, color: C.ink },
   qSub: { fontFamily: F.ui, fontSize: 12, color: C.inkDim, textAlign: 'center' },
   bar: { height: 7, borderRadius: 7, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden', justifyContent: 'center', marginVertical: 3 },
   barFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: C.gold },
-  barText: { textAlign: 'center', fontFamily: F.uiBold, fontSize: 11, color: '#fff', ...textShadow },
+  barText: { textAlign: 'center', fontFamily: F.uiBold, fontSize: 12, color: '#fff', ...textShadow },
   done: { width: 106, textAlign: 'center', fontFamily: F.uiBold, fontSize: 24, color: '#9ae68a' },
   tabs: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 6, padding: 8, paddingBottom: 14, backgroundColor: '#2a0c15', borderTopWidth: 2, borderTopColor: '#8f4424' },
-  tab: { flex: 1, backgroundColor: '#a8402a', paddingVertical: 10, borderRadius: 6, alignItems: 'center' },
+  tab: { flex: 1, backgroundColor: '#a8402a', paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: 6, alignItems: 'center' },
   tabOn: { backgroundColor: C.gold },
   tabText: { fontFamily: F.uiBold, fontSize: 16, color: '#f6e0d0' },
   dot: { position: 'absolute', top: -6, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  dotText: { fontFamily: F.uiBold, fontSize: 11, color: '#fff' },
+  dotText: { fontFamily: F.uiBold, fontSize: 12, color: '#fff' },
 });

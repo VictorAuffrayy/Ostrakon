@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   chip: { minWidth: 64 },
   filterName: { textAlign: 'center', fontFamily: F.uiBold, fontSize: 14, color: C.goldLight },
-  tileName: { fontFamily: F.uiBold, fontSize: 11, color: C.ink, marginTop: 3, maxWidth: '100%' },
+  tileName: { fontFamily: F.uiBold, fontSize: 12, color: C.ink, marginTop: 3, maxWidth: '100%' },
   empty: { fontFamily: F.ui, fontSize: 15, color: C.inkDim, textAlign: 'center', paddingHorizontal: 30, paddingTop: 30 },
   sepia: { backgroundColor: 'rgba(60,40,20,0.35)', borderRadius: 8 },
   missing: {

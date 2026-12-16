@@ -5,9 +5,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, levelAt, MODES } from '../game/data';
+import { CHAPTERS, LEVELS, levelAt, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { combos, fmt, FightResult, resolveFight, squadPower, starMaskOf, team } from '../game/logic';
+import { combos, fmt, FightResult, progressOf, resolveFight, squadPower, starMaskOf, team, upgradeTarget } from '../game/logic';
 import { countStars, objectivesMask, objectivesOf } from '../game/objectives';
 import { Glow, PopIn, Pulse } from '../ui/anim';
 import { arenaOf, foeOf } from '../ui/assets';
@@ -17,8 +17,15 @@ import { HeroArt } from '../ui/HeroArt';
 import { Backdrop, GoldPlate, Meander, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 
-export function FightOverlay({ level, topInset, onClose, onRetry }: {
-  level: number; topInset: number; onClose: () => void; onRetry: () => void;
+export function FightOverlay({ level, topInset, onClose, onRetry, onAgain, onNext, onOpenHero }: {
+  level: number; topInset: number; onClose: () => void;
+  /** Retour à la préparation (changer d'équipe). */
+  onRetry: () => void;
+  /** Relance le même combat, avec la puissance à jour. */
+  onAgain: () => void;
+  /** Ouvre la préparation de l'étape `next`. */
+  onNext: (next: number) => void;
+  onOpenHero: (id: string) => void;
 }) {
   const { state, setState } = useGame();
   const { width, height } = useWindowDimensions();
@@ -57,6 +64,20 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
   };
 
   const cardW = (width - 24 - 3 * 8) / 4;
+
+  // Après le combat : étape suivante si elle est ouverte, sinon diagnostic de la défaite.
+  const next = level + 1 < LEVELS.length && level + 1 <= progressOf(state, mode) ? level + 1 : null;
+  const ratio = power / L.need;
+  const target = upgradeTarget(state, squad);
+  const hasTank = squad.some((h) => h.role === 'Gardien' || h.role === 'Soigneur');
+  const diagnosis =
+    ratio < 0.9
+      ? `Puissance ${fmt(power)} pour ${fmt(L.need)} conseillés : il manque environ ${Math.round((1 - ratio) * 100)} %. Montez un héros de niveau ou de rang.`
+      : !hasTank
+        ? "Votre puissance suffit presque, mais l'équipe n'a ni Gardien ni Soigneur : ajoutez-en un."
+        : time <= 0
+          ? 'Le temps est écoulé : essayez une équipe plus offensive, ou le mode Manuel pour placer les ultimes.'
+          : "C'était serré : réessayez, changez de combo ou passez en Manuel pour placer les ultimes.";
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -168,15 +189,33 @@ export function FightOverlay({ level, topInset, onClose, onRetry }: {
                 </View>
               </>
             ) : (
-              <Text style={styles.resultText}>
-                {time <= 0 ? 'Le temps est écoulé. ' : 'Votre équipe est tombée. '}
-                Essayez d'autres combos, entraînez l'équipe ou passez en manuel pour placer vos ultimes au bon moment.
-              </Text>
+              <>
+                <View style={styles.powerRow}>
+                  <Text style={styles.powerLabel}>⚔ {fmt(power)} / {fmt(L.need)}</Text>
+                  <View style={styles.powerBar}>
+                    <View style={[styles.powerFill, { width: `${Math.min(100, ratio * 100)}%`, backgroundColor: ratio < 0.9 ? C.red : C.gold }]} />
+                  </View>
+                </View>
+                <Text style={styles.resultText}>{diagnosis}</Text>
+              </>
             )}
-            <View style={styles.resultButtons}>
-              {!result.win ? <Shard title="Changer d'équipe" onPress={onRetry} style={{ flex: 1 }} textStyle={{ fontSize: 15 }} /> : null}
-              <GoldPlate size="m" title="Continuer" onPress={onClose} style={{ flex: 1 }} />
-            </View>
+            {result.win ? (
+              <View style={styles.resultButtons}>
+                <Shard title="Retour" onPress={onClose} style={{ flex: 1 }} textStyle={{ fontSize: 16 }} />
+                {next != null ? <GoldPlate size="m" title="Étape suivante" onPress={() => onNext(next)} style={{ flex: 1.4 }} /> : null}
+              </View>
+            ) : (
+              <>
+                <View style={styles.resultButtons}>
+                  {target ? <GoldPlate size="m" title="Monter un héros" onPress={() => onOpenHero(target)} style={{ flex: 1.3 }} /> : null}
+                  <Shard title="Réessayer" onPress={onAgain} style={{ flex: 1 }} textStyle={{ fontSize: 16 }} />
+                </View>
+                <View style={styles.resultButtons}>
+                  <Shard title="Changer d'équipe" color="#6a5a4a" onPress={onRetry} style={{ flex: 1 }} textStyle={{ fontSize: 16 }} />
+                  <Shard title="Quitter" color="#6a5a4a" onPress={onClose} style={{ flex: 1 }} textStyle={{ fontSize: 16 }} />
+                </View>
+              </>
+            )}
           </PopIn>
         </View>
       ) : null}
@@ -207,7 +246,7 @@ const styles = StyleSheet.create({
   bar: { alignSelf: 'stretch', height: 7, borderRadius: 3, backgroundColor: '#2a1008', overflow: 'hidden', marginTop: 2 },
   hpFill: { height: '100%', backgroundColor: '#5ac85a' },
   enFill: { height: '100%', backgroundColor: '#ffcf3a' },
-  ready: { position: 'absolute', top: 4, fontFamily: F.uiBold, fontSize: 11, color: '#fff', backgroundColor: '#c33a2a', paddingHorizontal: 4, borderRadius: 3 },
+  ready: { position: 'absolute', top: 4, fontFamily: F.uiBold, fontSize: 12, color: '#fff', backgroundColor: '#c33a2a', paddingHorizontal: 4, borderRadius: 3 },
   dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 },
   result: { backgroundColor: 'rgba(26,6,9,0.96)', borderRadius: 8, borderWidth: 2, borderColor: C.gold, padding: 20, alignItems: 'center', gap: 8 },
   resultTitle: { fontFamily: F.title, fontSize: 40, ...textShadow },
@@ -215,5 +254,9 @@ const styles = StyleSheet.create({
   objList: { alignSelf: 'stretch', gap: 2 },
   objLine: { fontFamily: F.uiBold, fontSize: 14 },
   resultHint: { fontFamily: F.ui, fontSize: 13, color: C.inkDim },
+  powerRow: { alignSelf: 'stretch', gap: 4 },
+  powerLabel: { fontFamily: F.uiBold, fontSize: 16, color: C.ink, textAlign: 'center' },
+  powerBar: { height: 8, borderRadius: 4, backgroundColor: '#1a0609', overflow: 'hidden' },
+  powerFill: { height: 8, borderRadius: 4 },
   resultButtons: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 6, alignItems: 'center' },
 });

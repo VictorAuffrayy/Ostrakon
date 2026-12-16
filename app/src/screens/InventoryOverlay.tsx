@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { HERO_BY_ID, ROSTER } from '../game/data';
+import { HERO_BY_ID, ROSTER, SOURCES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { ascendCheck, fmt, spareCopies } from '../game/logic';
 import { PopIn } from '../ui/anim';
@@ -31,10 +31,10 @@ export function InventoryOverlay({ topInset, onClose, onOpenHero }: { topInset: 
 
   const img = (src: number | object) => (s: number) => <Image source={src as never} resizeMode="contain" style={{ width: s, height: s }} />;
   const resources: Item[] = [
-    { id: 'ambroisie', kind: 'ressources', tier: 2, name: 'Ambroisie', count: state.gems, icon: img(ICON.ambroisie), use: 'Invoquer des héros à l’Oracle, faire des dons à la phratrie.', from: 'Premières victoires, butin de combat, quêtes, Pass, événements.' },
-    { id: 'or', kind: 'ressources', tier: 3, name: 'Or', count: state.gold, icon: img(ICON.or), use: 'Monter les niveaux et les rangs des héros.', from: 'Combats d’histoire, butin de combat, quêtes, boss de phratrie.' },
-    { id: 'ichor', kind: 'ressources', tier: 3, name: 'Ichor', count: state.ichor, icon: (s) => <IchorIcon size={s * 0.9} />, use: 'Monter les niveaux des héros.', from: 'Combats, butin de combat, entraînement, quêtes.' },
-    { id: 'eclats', kind: 'ressources', tier: 2, name: "Éclats d'étoile", count: state.shards, icon: img(ICON.eclats), use: 'Ascension des héros et percées tous les 10 niveaux.', from: 'Gardiens et boss, offrande du jour, quêtes, événements.' },
+    { id: 'ambroisie', kind: 'ressources', tier: 2, name: 'Ambroisie', count: state.gems, icon: img(ICON.ambroisie), use: 'Invoquer des héros à l’Oracle, faire des dons à la phratrie.', from: SOURCES.gems },
+    { id: 'or', kind: 'ressources', tier: 3, name: 'Or', count: state.gold, icon: img(ICON.or), use: 'Monter les niveaux et les rangs des héros.', from: SOURCES.gold },
+    { id: 'ichor', kind: 'ressources', tier: 3, name: 'Ichor', count: state.ichor, icon: (s) => <IchorIcon size={s * 0.9} />, use: 'Monter les niveaux des héros.', from: SOURCES.ichor },
+    { id: 'eclats', kind: 'ressources', tier: 2, name: "Éclats d'étoile", count: state.shards, icon: img(ICON.eclats), use: 'Ascension des héros et percées tous les 10 niveaux.', from: SOURCES.shards },
     { id: 'energie', kind: 'ressources', tier: 1, name: 'Énergie', count: state.energy, icon: img(ICON.energie), use: 'S’entraîner (contre de l’ichor).', from: 'Se recharge chaque jour.' },
     { id: 'jetons', kind: 'ressources', tier: 1, name: 'Jetons de phratrie', count: state.guildCoins ?? 0, icon: (s) => <Text style={[styles.phi, { fontSize: s * 0.7 }]}>Φ</Text>, use: 'Boutique de la phratrie.', from: 'Dons à l’autel, assauts contre le boss de phratrie.' },
   ];

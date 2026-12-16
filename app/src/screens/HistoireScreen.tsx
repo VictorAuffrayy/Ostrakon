@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#cfc6b6',
   },
   modeText: { fontFamily: F.uiBold, fontSize: 14, color: '#4a3a28' },
-  modeSub: { fontFamily: F.ui, fontSize: 11, color: '#7a6a58' },
+  modeSub: { fontFamily: F.ui, fontSize: 12, color: '#7a6a58' },
   teamFace: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: '#b8743a' },
   stat: { flex: 1, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#cfc6b6', borderRadius: 4, paddingVertical: 2, alignItems: 'center' },
   statLabel: { fontFamily: F.ui, fontSize: 12, color: '#5a4a3a' },
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   need: { fontFamily: F.uiBold, fontSize: 14, backgroundColor: '#efe8da', paddingHorizontal: 8, borderRadius: 3, marginTop: 2 },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   train: { flex: 1, minHeight: 56 },
-  unlocks: { fontFamily: F.uiBold, fontSize: 11, color: '#7a3a8a', textAlign: 'center', marginTop: 1 },
+  unlocks: { fontFamily: F.uiBold, fontSize: 12, color: '#7a3a8a', textAlign: 'center', marginTop: 1 },
   trainText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
   trainCost: { fontFamily: F.uiBold, fontSize: 13, color: '#ffe8c8' },
 });

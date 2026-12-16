@@ -33,5 +33,5 @@ const styles = StyleSheet.create({
   star: { fontSize: 16, width: 16, textAlign: 'center' },
   label: { flex: 1, fontFamily: F.uiBold, fontSize: 14, color: C.ink },
   live: { fontFamily: F.uiBold, fontSize: 16 },
-  hint: { fontFamily: F.ui, fontSize: 11, color: '#c9b8a8' },
+  hint: { fontFamily: F.ui, fontSize: 12, color: '#c9b8a8' },
 });

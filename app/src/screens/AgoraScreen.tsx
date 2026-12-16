@@ -1,6 +1,7 @@
 // Boutique simulée : Offrande lunaire, Pass Odyssée et packs d'ambroisie. Aucun paiement réel.
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Image, ScrollView, ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { MOON_PRICE, PACK_BONUS, PACKS, PASS_PRICE, PASS_STEP, PASS_TIERS } from '../game/data';
 import { useGame } from '../game/GameProvider';
@@ -9,6 +10,7 @@ import { FadeIn, Float, Glow } from '../ui/anim';
 import { DECOR, SHOP } from '../ui/assets';
 import { AmbrosiaIcon } from '../ui/icons';
 import { Backdrop, GoldPlate, Meander, ResourceBar, Shard } from '../ui/kit';
+import { ConfirmDialog, ConfirmSpec } from '../ui/Confirm';
 import { PassTrack } from '../ui/PassTrack';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
@@ -37,6 +39,17 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
   const { width, height } = useWindowDimensions();
   const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
+  const [ask, setAsk] = useState<ConfirmSpec | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [packsY, setPacksY] = useState(0);
+  /** Tout achat passe par une confirmation : contenu, prix, total dépensé après l'achat. */
+  const confirm = (title: string, content: string, price: number, run: () => { state: typeof state; message: string }) =>
+    setAsk({
+      title,
+      lines: [content, `Prix : ${eur(price)} (simulé)`, `Total dépensé après cet achat : ${eur(state.spent + price)}`],
+      ok: `Payer ${eur(price)}`,
+      onOk: () => apply(run()),
+    });
   const pl = passLevel(state);
   const claimable = passClaimable(state);
   // Arrondi vers le bas : au pixel près, la 3e carte passe à la ligne sur iPhone.
@@ -46,9 +59,9 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
     <View style={{ flex: 1, backgroundColor: '#d9c8a6' }}>
       <Backdrop source={DECOR.agora} width={width} height={height} />
       <View style={{ paddingTop: topInset + 6, paddingHorizontal: 10 }}>
-        <ResourceBar gems={state.gems} gold={state.gold} onShop={() => {}} />
+        <ResourceBar gems={state.gems} gold={state.gold} onShop={() => scroll.current?.scrollTo({ y: packsY, animated: true })} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={styles.pediment}>
           <View style={styles.pedimentRoof} />
           <View style={styles.pedimentBody}><Text style={styles.agora}>AGORA</Text></View>
@@ -76,7 +89,7 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
               size="s"
               title={state.moonDays ? 'Prolonger' : eur(MOON_PRICE)}
               subtitle={state.moonDays ? `${state.moonDays} jours restants` : undefined}
-              onPress={() => apply(buyMoon(state))}
+              onPress={() => confirm('Offrande lunaire', '+300 ambroisie maintenant, puis +90 par jour pendant 30 jours.', MOON_PRICE, () => buyMoon(state))}
               style={{ width: 110 }}
             />
           </View>
@@ -107,7 +120,7 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
             <Shard
               title={state.pass ? 'Piste héroïque active' : `Piste héroïque · ${eur(PASS_PRICE)}`}
               color="#a8301a"
-              onPress={() => apply(buyPass(state))}
+              onPress={() => confirm('Piste héroïque', `Débloque la piste héroïque du Pass Odyssée (${PASS_TIERS} paliers), y compris les paliers déjà atteints.`, PASS_PRICE, () => buyPass(state))}
               disabled={state.pass}
               style={{ flex: 1.2 }}
             />
@@ -116,7 +129,7 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
         </View>
 
         {/* Packs */}
-        <View style={styles.packsTitle}>
+        <View style={styles.packsTitle} onLayout={(e) => setPacksY(e.nativeEvent.layout.y)}>
           <View style={styles.rule} />
           <Text style={styles.packsTitleText}>Offrandes d'Ambroisie</Text>
           <View style={styles.rule} />
@@ -132,13 +145,14 @@ export function AgoraScreen({ go, topInset }: ScreenProps) {
                 </View>
                 <Vase i={i} />
                 <Text style={styles.bonus} numberOfLines={2}>{first ? 'Première offrande ×2' : `+${fmt(PACK_BONUS[i])} bonus`}</Text>
-                <GoldPlate size="s" title={eur(price)} onPress={() => apply(buyPack(state, i))} style={{ alignSelf: 'stretch' }} />
+                <GoldPlate size="m" title={eur(price)} onPress={() => confirm(`${fmt(gems)} ambroisie`, first ? `Première offrande : ${fmt(gems)} + ${fmt(gems)} offertes.` : `${fmt(gems)} + ${fmt(PACK_BONUS[i])} en bonus.`, price, () => buyPack(state, i))} style={{ alignSelf: 'stretch' }} />
               </FadeIn>
             );
           })}
         </View>
         <Text style={styles.spent}>Dépensé (simulé) : {eur(state.spent)}</Text>
       </ScrollView>
+      <ConfirmDialog spec={ask} onClose={() => setAsk(null)} />
     </View>
   );
 }
@@ -156,9 +170,9 @@ const styles = StyleSheet.create({
   moonSub: { fontFamily: F.ui, fontSize: 14, color: '#c9d4ea' },
   calRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   cal: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 3, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 4, padding: 4 },
-  day: { width: 17, height: 17, borderRadius: 2, backgroundColor: '#e9e2d4', alignItems: 'center', justifyContent: 'center' },
+  day: { width: 19, height: 19, borderRadius: 2, backgroundColor: '#e9e2d4', alignItems: 'center', justifyContent: 'center' },
   dayOn: { backgroundColor: C.gold },
-  dayText: { fontSize: 8, fontFamily: F.uiBold, color: '#3a2a1a' },
+  dayText: { fontSize: 10, fontFamily: F.uiBold, color: '#3a2a1a' },
   pass: { marginHorizontal: 8, marginTop: 14, backgroundColor: '#f2e6cc', borderRadius: 4, borderWidth: 2, borderColor: '#c9a86a', paddingHorizontal: 6, paddingVertical: 6, gap: 6 },
   passTitle: { fontFamily: F.title, fontSize: 24, color: '#6a3a1a', textAlign: 'center' },
   passLevel: { fontFamily: F.ui, fontSize: 13, color: '#6a4a2a', textAlign: 'center' },
@@ -170,6 +184,6 @@ const styles = StyleSheet.create({
   pack: { backgroundColor: '#6a2418', borderRadius: 6, borderWidth: 2, borderColor: '#3a1008', alignItems: 'center', padding: 6, gap: 2 },
   packHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   packGems: { fontFamily: F.uiBold, fontSize: 20, color: C.ink, ...textShadow },
-  bonus: { fontFamily: F.uiBold, fontSize: 11, color: '#3a2a1a', backgroundColor: '#efe8da', paddingHorizontal: 4, borderRadius: 2, marginBottom: 4, textAlign: 'center' },
+  bonus: { fontFamily: F.uiBold, fontSize: 12, color: '#3a2a1a', backgroundColor: '#efe8da', paddingHorizontal: 4, borderRadius: 2, marginBottom: 4, textAlign: 'center' },
   spent: { fontFamily: F.ui, fontSize: 14, color: '#4a3a2a', textAlign: 'center', marginTop: 14 },
 });

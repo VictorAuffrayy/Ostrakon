@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   pedestal: { position: 'absolute' },
   plate: { marginTop: 2, alignItems: 'center', paddingHorizontal: 6, borderRadius: 4, backgroundColor: 'rgba(26,6,9,0.8)' },
   plateName: { fontFamily: F.uiBold, fontSize: 12, color: C.ink, lineHeight: 14 },
-  plateLevel: { fontFamily: F.ui, fontSize: 11, color: C.goldLight, lineHeight: 13 },
+  plateLevel: { fontFamily: F.ui, fontSize: 12, color: C.goldLight, lineHeight: 13 },
   emptySlot: {
     borderRadius: 60, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(246,217,138,0.8)', backgroundColor: 'rgba(26,6,9,0.45)',
     alignItems: 'center', justifyContent: 'center',
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   benchLabel: { fontFamily: F.uiBold, fontSize: 13, color: C.goldLight, paddingHorizontal: 12, paddingTop: 8 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 8 },
   modeBox: { alignItems: 'center', gap: 2 },
-  modeLabel: { fontFamily: F.ui, fontSize: 11, color: C.inkDim },
+  modeLabel: { fontFamily: F.ui, fontSize: 12, color: C.inkDim },
   segment: { flexDirection: 'row', borderRadius: 6, borderWidth: 1.5, borderColor: C.terracottaDark, overflow: 'hidden' },
   segBtn: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(0,0,0,0.25)' },
   segOn: { backgroundColor: C.gold },

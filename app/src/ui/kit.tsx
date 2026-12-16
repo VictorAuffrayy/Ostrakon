@@ -143,15 +143,19 @@ export function compact(n: number) {
 export function ResourcePill({ kind, value, onPlus }: { kind: 'energy' | 'gems' | 'gold'; value: string; onPlus?: () => void }) {
   const Icon = kind === 'energy' ? EnergyIcon : kind === 'gems' ? AmbrosiaIcon : CoinIcon;
   return (
-    <View style={styles.pill}>
+    // Avec un « + », toute la pastille est touchable : le « + » seul serait trop petit au doigt.
+    <Pressable
+      disabled={!onPlus}
+      onPress={() => { tap(); onPlus?.(); }}
+      hitSlop={8}
+      accessibilityRole={onPlus ? 'button' : undefined}
+      accessibilityLabel={onPlus ? 'Obtenir de l’ambroisie' : undefined}
+      style={styles.pill}
+    >
       <View style={styles.pillIcon}><Icon size={20} /></View>
       <Text style={styles.pillText} numberOfLines={1}>{value}</Text>
-      {onPlus ? (
-        <Pressable onPress={() => { tap(); onPlus(); }} style={styles.plus} hitSlop={8}>
-          <Text style={styles.plusText}>+</Text>
-        </Pressable>
-      ) : <View style={{ width: 6 }} />}
-    </View>
+      {onPlus ? <View style={styles.plus}><Text style={styles.plusText}>+</Text></View> : <View style={{ width: 6 }} />}
+    </Pressable>
   );
 }
 
@@ -210,21 +214,21 @@ export function MarbleChip({ label, value, style }: { label: string; value?: str
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   plateWrap: { borderRadius: 4, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
-  plate: { borderRadius: 4, borderWidth: 2, borderColor: '#7a4a14', alignItems: 'center', paddingHorizontal: 18 },
+  plate: { borderRadius: 4, borderWidth: 2, borderColor: '#7a4a14', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, minHeight: 44 },
   plateInner: { ...FILL, margin: 4, borderWidth: 1, borderColor: 'rgba(255,240,200,0.7)', borderRadius: 2 },
   corner: { position: 'absolute', width: 7, height: 7, backgroundColor: '#8a5a1a', borderWidth: 1, borderColor: '#f6d98a' },
   plateTitle: { fontFamily: F.uiBold, color: '#3b2410', textShadowColor: 'rgba(255,240,200,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   plateSub: { fontFamily: F.ui, color: '#5a3a18', fontSize: 14, marginTop: 1 },
-  shard: { paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', minHeight: 38 },
+  shard: { paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   shardText: { fontFamily: F.uiBold, color: '#fff3e0', fontSize: 16, ...textShadow },
   bronze: { width: 58, height: 58, borderRadius: 29, padding: 3, borderWidth: 2, borderColor: '#5a3014' },
   bronzeInner: { flex: 1, borderRadius: 26, borderWidth: 1.5, borderColor: '#f0c890', alignItems: 'center', justifyContent: 'center', backgroundColor: '#b8743a' },
   dot: { position: 'absolute', top: 0, right: 2, width: 13, height: 13, borderRadius: 7, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff' },
   resBar: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
-  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 7, borderWidth: 1.5, borderColor: '#6a4a2a', paddingLeft: 2, height: 30 },
+  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 7, borderWidth: 1.5, borderColor: '#6a4a2a', paddingLeft: 2, height: 32 },
   pillIcon: { marginRight: 2 },
   pillText: { fontFamily: F.uiBold, color: C.ink, fontSize: 13, marginRight: 4 },
-  plus: { width: 21, height: 21, borderRadius: 4, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginRight: 3, borderWidth: 1, borderColor: '#8a5a1a' },
+  plus: { width: 24, height: 24, borderRadius: 4, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginRight: 3, borderWidth: 1, borderColor: '#8a5a1a' },
   plusText: { fontFamily: F.uiBold, color: '#5a3010', fontSize: 18, lineHeight: 20 },
   stoneSq: { width: 44, height: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#8a7a6a' },
   screenTitle: { fontFamily: F.title, fontSize: 34, letterSpacing: 2, ...textShadow },

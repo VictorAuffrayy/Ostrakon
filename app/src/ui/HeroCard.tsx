@@ -149,5 +149,5 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', backgroundColor: '#3aa04a', borderWidth: 1.5, borderColor: '#f6d98a', alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: F.uiBold, color: '#fff' },
   newTag: { position: 'absolute', top: 6, right: -4, backgroundColor: C.gold, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, transform: [{ rotate: '35deg' }] },
-  newText: { fontFamily: F.uiBold, fontSize: 9, color: '#3a2410' },
+  newText: { fontFamily: F.uiBold, fontSize: 10, color: '#3a2410' },
 });

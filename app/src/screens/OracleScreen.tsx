@@ -1,13 +1,15 @@
 // Bannière d'invocation limitée : Zeus, ses trois ★4 à taux augmenté et la Faveur des dieux (pitié).
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-import { BANNER_DAYS_LEFT, FEATURED_4, HERO_BY_ID, PITY_HARD, PITY_SOFT, PULL_COST } from '../game/data';
+import { BANNER_DAYS_LEFT, FEATURED_4, HERO_BY_ID, PACK_BONUS, PACKS, PITY_HARD, PITY_SOFT, PULL_COST } from '../game/data';
 import { useGame } from '../game/GameProvider';
-import { fmt, summon } from '../game/logic';
+import { eur, fmt, gemsToEur, packFor, summon } from '../game/logic';
 import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
 import { ZEUS_BANNER } from '../ui/heroImages';
+import { ConfirmDialog, ConfirmSpec } from '../ui/Confirm';
 import { HeroCard } from '../ui/HeroCard';
 import { AmbrosiaIcon, Laurel } from '../ui/icons';
 import { GoldPlate, Meander, ResourceBar, Shard, Stars, tap } from '../ui/kit';
@@ -41,11 +43,24 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
   const zeus = HERO_BY_ID.zeus;
   const cardW = Math.min(110, (width - 64) / 3);
 
+  const [ask, setAsk] = useState<ConfirmSpec | null>(null);
   const pull = (n: number) => {
     const r = summon(state, n);
     if (!r) {
-      showToast(`Il manque ${fmt(PULL_COST * n - state.gems)} ambroisie.`);
-      go('agora');
+      const missing = PULL_COST * n - state.gems;
+      const k = packFor(state, missing);
+      const [price, g] = PACKS[k];
+      const got = g + (state.bought[k] ? PACK_BONUS[k] : g);
+      setAsk({
+        title: 'Ambroisie insuffisante',
+        lines: [
+          `Il manque ${fmt(missing)} ambroisie (≈ ${eur(gemsToEur(missing))}).`,
+          `Le plus petit pack qui suffit : ${fmt(got)} ambroisie pour ${eur(price)}.`,
+          'Vous pouvez aussi en gagner en jouant : histoire, quêtes, offrande du jour.',
+        ],
+        ok: "Voir l'Agora",
+        onOk: () => go('agora'),
+      });
       return;
     }
     setState(r.state);
@@ -116,28 +131,35 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
 
         <Text style={styles.invokeLabel}>Invoquer</Text>
         <View style={styles.buttons}>
-          <Shard onPress={() => pull(1)} style={styles.pull} disabled={state.gems < PULL_COST}>
+          <View style={{ flex: 1 }}>
+          <Shard onPress={() => pull(1)} style={styles.pull}>
             <View style={styles.pullRow}>
               <AmbrosiaIcon size={22} />
               <Text style={styles.pullText}>×1 · {PULL_COST}</Text>
             </View>
           </Shard>
-          <Pulse style={{ flex: 1.15 }} scale={1.03} duration={1800} active={state.gems >= PULL_COST * 10}>
+          <Text style={styles.euro}>≈ {eur(gemsToEur(PULL_COST))}</Text>
+          </View>
+          <View style={{ flex: 1.15 }}>
+          <Pulse scale={1.03} duration={1800} active={state.gems >= PULL_COST * 10}>
             <GoldPlate
               title={`×10 · ${fmt(PULL_COST * 10)}`}
               icon={<AmbrosiaIcon size={22} />}
               size="m"
               onPress={() => pull(10)}
-              disabled={state.gems < PULL_COST * 10}
             />
           </Pulse>
+          <Text style={styles.euro}>≈ {eur(gemsToEur(PULL_COST * 10))}</Text>
+          </View>
         </View>
+        <Text style={styles.random}>Tirage aléatoire · équivalent indicatif au pack de {eur(PACKS[2][0])}</Text>
         <View style={styles.links}>
           <Pressable onPress={() => { tap(); open({ kind: 'rates' }); }} hitSlop={8}><Text style={styles.link}>Taux et détails</Text></Pressable>
           <Text style={styles.linkSep}>·</Text>
           <Pressable onPress={() => { tap(); open({ kind: 'rates' }); }} hitSlop={8}><Text style={styles.link}>Historique</Text></Pressable>
         </View>
       </ScrollView>
+      <ConfirmDialog spec={ask} onClose={() => setAsk(null)} />
     </View>
   );
 }
@@ -164,6 +186,8 @@ const styles = StyleSheet.create({
   pull: { flex: 1, minHeight: 56 },
   pullRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pullText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
+  euro: { fontFamily: F.ui, fontSize: 13, color: C.inkDim, textAlign: 'center', marginTop: 4 },
+  random: { fontFamily: F.ui, fontSize: 12, color: C.inkDim, textAlign: 'center', marginTop: 4, paddingHorizontal: 16 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 14 },
   link: { fontFamily: F.ui, fontSize: 16, color: C.inkDim, textDecorationLine: 'underline' },
   linkSep: { color: C.inkDim },

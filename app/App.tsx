@@ -6,11 +6,12 @@ import {
 } from '@expo-google-fonts/barlow-semi-condensed';
 import { Cinzel_700Bold, Cinzel_900Black, useFonts as useCinzel } from '@expo-google-fonts/cinzel';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GameProvider, useGame } from './src/game/GameProvider';
+import { heroesReady, oracleReady } from './src/game/logic';
 import { AgoraScreen } from './src/screens/AgoraScreen';
 import { ChapterMapOverlay } from './src/screens/ChapterMapOverlay';
 import { EventsOverlay } from './src/screens/EventsOverlay';
@@ -32,14 +33,17 @@ import { C, F } from './src/ui/theme';
 
 function Game() {
   const insets = useSafeAreaInsets();
-  const { toast } = useGame();
+  const { toast, state } = useGame();
   const [tab, setTab] = useState<Tab>('temple');
   // Une pile simple : la fiche d'un héros peut s'ouvrir par-dessus le récapitulatif d'invocation.
-  const [overlays, setOverlays] = useState<Exclude<Overlay, null>[]>([]);
-  const open = (o: Overlay) => setOverlays((s) => (o ? [...s, o] : s));
+  // Chaque écran ouvert porte un numéro unique : relancer le même combat repart d'un écran neuf.
+  const [overlays, setOverlays] = useState<{ o: Exclude<Overlay, null>; id: number }[]>([]);
+  const seq = useRef(0);
+  const entry = (o: Exclude<Overlay, null>) => ({ o, id: ++seq.current });
+  const open = (o: Overlay) => { if (o) { const e = entry(o); setOverlays((s) => [...s, e]); } };
   const close = () => setOverlays((s) => s.slice(0, -1));
   // Remplace l'écran du dessus (préparation → combat → nouvelle préparation).
-  const replace = (o: Exclude<Overlay, null>) => setOverlays((s) => [...s.slice(0, -1), o]);
+  const replace = (o: Exclude<Overlay, null>) => { const e = entry(o); setOverlays((s) => [...s.slice(0, -1), e]); };
   const go = (t: Tab) => { setOverlays([]); setTab(t); };
 
   const props = { go, open, topInset: insets.top };
@@ -49,9 +53,9 @@ function Game() {
     <View style={styles.root}>
       <StatusBar style="light" />
       <View style={{ flex: 1 }}><Screen {...props} /></View>
-      <TabBar tab={tab} onChange={go} bottomInset={insets.bottom} />
-      {overlays.map((o, i) => (
-        <View key={i} style={StyleSheet.absoluteFill}>
+      <TabBar tab={tab} onChange={go} bottomInset={insets.bottom} badges={{ heros: heroesReady(state), oracle: oracleReady(state) }} />
+      {overlays.map(({ o, id }) => (
+        <View key={id} style={StyleSheet.absoluteFill}>
           {o.kind === 'summon' ? (
             <SummonOverlay results={o.results} onClose={close} onOpenHero={(id) => open({ kind: 'hero', id })} />
           ) : o.kind === 'chapter' ? (
@@ -59,7 +63,15 @@ function Game() {
           ) : o.kind === 'prep' ? (
             <PrepOverlay level={o.level} topInset={insets.top} onClose={close} onStart={() => replace({ kind: 'fight', level: o.level })} />
           ) : o.kind === 'fight' ? (
-            <FightOverlay level={o.level} topInset={insets.top} onClose={close} onRetry={() => replace({ kind: 'prep', level: o.level })} />
+            <FightOverlay
+              level={o.level}
+              topInset={insets.top}
+              onClose={close}
+              onRetry={() => replace({ kind: 'prep', level: o.level })}
+              onAgain={() => replace({ kind: 'fight', level: o.level })}
+              onNext={(next) => replace({ kind: 'prep', level: next })}
+              onOpenHero={(id) => open({ kind: 'hero', id })}
+            />
           ) : o.kind === 'guild' ? (
             <GuildOverlay topInset={insets.top} onClose={close} />
           ) : o.kind === 'events' ? (

@@ -7,13 +7,14 @@ import { Image, ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, us
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
-import { BASE_RANK, CONCORD_UNLOCK, HERO_BY_ID, LEVEL_CAP, MAX_RANK, PANTHEONS, RANKS, ROSTER, Role } from '../game/data';
+import { BASE_RANK, CONCORD_UNLOCK, HERO_BY_ID, LEVEL_CAP, MAX_RANK, PANTHEONS, RANKS, ROSTER, Role, SOURCES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import {
   ascend, ascendCheck, concordOpen, fmt, heroPower, heroRank, isSynced, levelCheck, levelUp, rankUnlocked, spareCopies, unlockLabel,
 } from '../game/logic';
 import { FadeIn, Float, Glow, PopIn, Pulse, Spin } from '../ui/anim';
 import { ARENA, ICON, SKILL, SUMMON } from '../ui/assets';
+import { ConfirmDialog, ConfirmSpec } from '../ui/Confirm';
 import { HeroArt } from '../ui/HeroArt';
 import { RankStars, rankFrame } from '../ui/HeroCard';
 import { IchorIcon, Laurel, PantheonMedal } from '../ui/icons';
@@ -55,6 +56,9 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
   const lv = levelCheck(state, hero.id);
   const check = ascendCheck(state, hero.id);
 
+  const [info, setInfo] = useState<ConfirmSpec | null>(null);
+  const where: OnWhere = (name, from) => setInfo({ title: name, lines: ['Où en trouver :', from], ok: 'Compris' });
+
   const doLevel = (n: number) => {
     const r = levelUp(state, hero.id, n);
     if (r.gained) setState(r.state);
@@ -71,7 +75,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
 
   // Scène : tout ce qui reste entre l'en-tête et la stèle du bas.
   const headerH = insets.top + 86;
-  const bottomH = owned ? 236 : 150;
+  const bottomH = owned ? 256 : 150;
   const stageH = Math.max(220, height - headerH - bottomH);
   const medal = Math.min(64, width * 0.16);
   // Illustrations de 900 px de haut, larges de 0,54 à 0,77 fois la hauteur : on cale la figurine par la hauteur.
@@ -197,14 +201,14 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
               </Text>
             ) : (
               <View style={styles.costs}>
-                <Cost icon={ICON.or} have={state.gold} need={lv.gold} />
-                <Cost icon={<IchorIcon size={22} />} have={state.ichor} need={lv.ichor} />
-                {lv.shards ? <Cost icon={ICON.eclats} have={state.shards} need={lv.shards} /> : null}
+                <Cost icon={ICON.or} have={state.gold} need={lv.gold} onMissing={() => where('Or', SOURCES.gold)} />
+                <Cost icon={<IchorIcon size={22} />} have={state.ichor} need={lv.ichor} onMissing={() => where('Ichor', SOURCES.ichor)} />
+                {lv.shards ? <Cost icon={ICON.eclats} have={state.shards} need={lv.shards} onMissing={() => where("Éclats d'étoile", SOURCES.shards)} /> : null}
               </View>
             )}
             <View style={styles.btnRow}>
               <Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} style={{ flex: 1 }} />
-              <Shard title="+10" color="#a8301a" onPress={() => doLevel(10)} disabled={!lv.ok} style={{ flex: 0.55 }} />
+              <Shard title="Max" color="#a8301a" onPress={() => doLevel(lv.cap - lv.lvl)} disabled={!lv.ok} style={{ flex: 0.6 }} />
               <Pulse active={check.ok} scale={1.05} duration={1200} style={{ flex: 1 }}>
                 <Shard title="Ascension" color={check.ok ? '#3a8a3a' : C.blue} onPress={() => setPanel('ascension')} textStyle={{ marginLeft: 12 }} />
                 <Image source={ICON.cristal} resizeMode="contain" pointerEvents="none" style={styles.crystal} />
@@ -228,6 +232,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
         )}
       </View>
 
+      <ConfirmDialog spec={info} onClose={() => setInfo(null)} />
       <Pressable onPress={() => { tap(); onClose(); }} style={[styles.back, { top: insets.top + 10 }]} accessibilityLabel="Fermer">
         <Text style={styles.backText}>‹</Text>
       </Pressable>
@@ -242,7 +247,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
             </View>
             <Meander height={8} color="#bfb3a0" />
             <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
-              {panel === 'ascension' ? <AscensionBody heroId={hero.id} onAscend={doAscend} /> : (
+              {panel === 'ascension' ? <AscensionBody heroId={hero.id} onAscend={doAscend} onWhere={where} /> : (
                 <>
                   <Text style={styles.storyQuote}>« {hero.line} »</Text>
                   <Text style={styles.storyText}>
@@ -273,7 +278,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
 }
 
 /** Contenu du panneau d'ascension : échelle des rangs, rang suivant, coûts, bouton. */
-function AscensionBody({ heroId, onAscend }: { heroId: string; onAscend: () => void }) {
+function AscensionBody({ heroId, onAscend, onWhere }: { heroId: string; onAscend: () => void; onWhere: OnWhere }) {
   const { state } = useGame();
   const hero = HERO_BY_ID[heroId];
   const rank = heroRank(state, heroId);
@@ -312,9 +317,9 @@ function AscensionBody({ heroId, onAscend }: { heroId: string; onAscend: () => v
           <Text style={styles.ascLine}>Puissance de base {fmt(R.power)} ➜ <Text style={{ color: '#2a7a2a' }}>{fmt(next.power)}</Text></Text>
           <Text style={styles.ascLine}>Niveau max {LEVEL_CAP[rank]} ➜ <Text style={{ color: '#2a7a2a' }}>{LEVEL_CAP[check.next!]}</Text></Text>
           <View style={styles.costs}>
-            <Cost icon={ICON.eveil} label="Exemplaires" have={spareCopies(state, heroId)} need={check.copies} />
-            <Cost icon={ICON.or} label="Or" have={state.gold} need={check.gold} />
-            <Cost icon={ICON.eclats} label="Éclats" have={state.shards} need={check.shards} />
+            <Cost icon={ICON.eveil} label="Exemplaires" have={spareCopies(state, heroId)} need={check.copies} onMissing={() => onWhere('Exemplaires', "Invocations à l'Oracle (chaque double compte), Pass Odyssée, événements.")} />
+            <Cost icon={ICON.or} label="Or" have={state.gold} need={check.gold} onMissing={() => onWhere('Or', SOURCES.gold)} />
+            <Cost icon={ICON.eclats} label="Éclats" have={state.shards} need={check.shards} onMissing={() => onWhere("Éclats d'étoile", SOURCES.shards)} />
           </View>
           {check.locked ? (
             <View style={styles.lockBox}>
@@ -346,18 +351,33 @@ function RankTag({ rank }: { rank: number }) {
 }
 
 /** Coût : icône, possédé / requis (en rouge s'il en manque). */
-function Cost({ icon, label, have, need }: { icon: ImageSourcePropType | ReactNode; label?: string; have: number; need: number }) {
+type OnWhere = (name: string, from: string) => void;
+
+/** Coût : en rouge s'il manque, et alors un appui dit où trouver la ressource. */
+function Cost({ icon, label, have, need, onMissing }: {
+  icon: ImageSourcePropType | ReactNode; label?: string; have: number; need: number; onMissing?: () => void;
+}) {
   const ok = have >= need;
   return (
-    <View style={styles.cost}>
+    <Pressable
+      disabled={ok || !onMissing}
+      onPress={() => { tap(); onMissing?.(); }}
+      hitSlop={8}
+      accessibilityLabel={ok ? undefined : 'Où en trouver'}
+      style={styles.cost}
+    >
       {isValidElement(icon) ? icon : <Image source={icon as ImageSourcePropType} resizeMode="contain" style={{ width: label ? 34 : 22, height: label ? 34 : 22 }} />}
       {label ? <Text style={styles.costLabel}>{label}</Text> : null}
-      <Text style={[styles.costValue, { color: ok ? '#2a6a2a' : '#b02a1a' }]}>{fmt(have)} / {fmt(need)}</Text>
-    </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <Text style={[styles.costValue, { color: ok ? '#2a6a2a' : '#b02a1a' }]}>{fmt(have)} / {fmt(need)}</Text>
+        {!ok && onMissing ? <Text style={styles.costHelp}>?</Text> : null}
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+    costHelp: { fontFamily: F.uiBold, fontSize: 12, color: '#fff', backgroundColor: '#b02a1a', width: 16, height: 16, borderRadius: 8, textAlign: 'center', lineHeight: 16, overflow: 'hidden' },
   header: { alignItems: 'center', paddingHorizontal: 60 },
   rankName: { fontFamily: F.uiBold, fontSize: 15, letterSpacing: 1, ...textShadow },
   name: { fontFamily: F.titleBlack, fontSize: 32, color: C.goldLight, ...textShadow, textShadowRadius: 6 },
@@ -425,7 +445,7 @@ const styles = StyleSheet.create({
   stepGem: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
   stepOn: { borderColor: '#3a2410', borderWidth: 3 },
   stepPlus: { fontFamily: F.uiBold, fontSize: 13, color: '#fff', transform: [{ rotate: '-45deg' }], textShadowColor: '#000', textShadowRadius: 3 },
-  stepLock: { position: 'absolute', top: -6, right: -8, fontSize: 11 },
+  stepLock: { position: 'absolute', top: -6, right: -8, fontSize: 12 },
   hint: { fontFamily: F.ui, fontSize: 12, color: '#7a6a5a', textAlign: 'center' },
   ascRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   rankTag: { borderWidth: 2, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 3 },

@@ -1,9 +1,9 @@
 // Taux affichés (exigence Apple et Google), historique des tirages et outils de test.
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { HERO_BY_ID, PACK_BONUS, PACKS, PULL_COST, RARITY_COLOR } from '../game/data';
+import { FEATURED, FEATURED_4, HERO_BY_ID, PACK_BONUS, PACKS, PULL_COST, RARITY_COLOR, RATE_4, RATE_5 } from '../game/data';
 import { resetState, useGame } from '../game/GameProvider';
-import { eur, fmt, nextDay } from '../game/logic';
+import { eur, featured4Share, fmt, heroRates, nextDay } from '../game/logic';
 import { Meander, ScreenTitle, Shard, tap } from '../ui/kit';
 import { C, F } from '../ui/theme';
 
@@ -12,6 +12,9 @@ export function RatesSheet({ onClose, topInset }: { onClose: () => void; topInse
   const [price, gems] = PACKS[5];
   const worst = 180 * PULL_COST;
   const worstCost = (worst / (gems + PACK_BONUS[5])) * price;
+  const pct = (x: number) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2, minimumFractionDigits: 1 })} %`;
+  const tiers = [[5, RATE_5], [4, RATE_4], [3, 1 - RATE_5 - RATE_4]] as const;
+  const names4 = FEATURED_4.map((id) => HERO_BY_ID[id].name).join(', ');
   const avg = state.pityAt5.length ? Math.round(state.pityAt5.reduce((a, b) => a + b, 0) / state.pityAt5.length) : '–';
 
   const Row = ({ k, v }: { k: string; v: string | number }) => (
@@ -26,19 +29,30 @@ export function RatesSheet({ onClose, topInset }: { onClose: () => void; topInse
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.dim}>Probabilités affichées avant tout achat, comme l'exigent Apple et Google.</Text>
-        {([[5, '0,6 %', 0.6], [4, '5,1 %', 5.1], [3, '94,3 %', 94.3]] as const).map(([r, t, v]) => (
+        {tiers.map(([r, v]) => (
           <View key={r} style={styles.rate}>
             <Text style={[styles.rateLabel, { color: RARITY_COLOR[r] }]}>★{r}</Text>
-            <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.max(v, 1.5)}%`, backgroundColor: RARITY_COLOR[r] }]} /></View>
-            <Text style={styles.rateValue}>{t}</Text>
+            <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.max(v * 100, 1.5)}%`, backgroundColor: RARITY_COLOR[r] }]} /></View>
+            <Text style={styles.rateValue}>{pct(v)}</Text>
           </View>
         ))}
 
         <Text style={styles.h}>Faveur des dieux</Text>
         <Text style={styles.p}>• ★5 garanti au plus tard au 90e tirage. Dès le 74e, la chance augmente de 6 points par tirage. Taux réel moyen : environ 1,6 %.</Text>
-        <Text style={styles.p}>• ★4 ou mieux garanti tous les 10 tirages ; la moitié des ★4 sont Athéna, Artémis ou Thor.</Text>
-        <Text style={styles.p}>• 50/50 sur Zeus. Si le ★5 n'est pas Zeus, le suivant l'est.</Text>
+        <Text style={styles.p}>• ★4 ou mieux garanti tous les 10 tirages. {Math.round(featured4Share() * 100)} % des ★4 sont {names4}.</Text>
+        <Text style={styles.p}>• 50/50 sur {HERO_BY_ID[FEATURED].name}. Si le ★5 n'est pas {HERO_BY_ID[FEATURED].name}, le suivant l'est.</Text>
         <Text style={styles.p}>• La faveur est conservée d'une bannière limitée à l'autre.</Text>
+
+        <Text style={styles.h}>Taux par héros</Text>
+        <Text style={styles.dimSmall}>Taux de base, avant la faveur des dieux.</Text>
+        {heroRates().map(({ hero, rate }) => (
+          <View key={hero.id} style={styles.kv}>
+            <Text style={[styles.k, { color: RARITY_COLOR[hero.rarity] }]}>
+              {'★'.repeat(hero.rarity)} {hero.name}{hero.id === FEATURED || FEATURED_4.includes(hero.id) ? ' · en vedette' : ''}
+            </Text>
+            <Text style={styles.v}>{pct(rate)}</Text>
+          </View>
+        ))}
 
         <Text style={styles.h}>Zeus au pire</Text>
         <Row k="Tirages" v="180" />

@@ -8,7 +8,7 @@ import { CHAPTERS, levelAt, LEVELS, Mode, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { questsReady } from '../game/quests';
 import { eventsReady } from '../game/social';
-import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, progressOf, setMode, team, teamPower, today } from '../game/logic';
+import { claimDaily, claimIdle, concordCircle, fmt, IDLE_CAP_MIN, idleLoot, oracleReady, progressOf, setMode, team, teamPower, today } from '../game/logic';
 import { FadeIn, Float, Glow, Pulse } from '../ui/anim';
 import { arenaOf, BRAND, foeOf, ICON, SHOP } from '../ui/assets';
 import { ZEUS_BANNER } from '../ui/heroImages';
@@ -151,7 +151,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
             </RoundButton>
           </FadeIn>
           <FadeIn delay={200}>
-            <RoundButton label="Zeus" dot onPress={() => go('oracle')}>
+            <RoundButton label="Zeus" dot={oracleReady(state)} onPress={() => go('oracle')}>
               <Image source={ZEUS_BANNER} resizeMode="cover" style={styles.eventImg} />
             </RoundButton>
           </FadeIn>
@@ -217,12 +217,12 @@ const styles = StyleSheet.create({
   stageSub: { fontFamily: F.ui, fontSize: 12, color: '#e8d8c0' },
   live: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff4a3a' },
-  liveText: { fontFamily: F.uiBold, fontSize: 11, color: '#ffb0a0', letterSpacing: 1 },
+  liveText: { fontFamily: F.uiBold, fontSize: 12, color: '#ffb0a0', letterSpacing: 1 },
   sideImg: { width: 38, height: 38 },
   side: { width: 62, alignItems: 'center', gap: 10, paddingTop: 10 },
   round: { alignItems: 'center' },
   roundIn: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: '#5a3014', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  roundLabel: { fontFamily: F.uiBold, fontSize: 11, color: '#fff3e0', marginTop: 1, ...textShadow },
+  roundLabel: { fontFamily: F.uiBold, fontSize: 12, color: '#fff3e0', marginTop: 1, ...textShadow },
   eventImg: { width: 80, height: 46 },
   dot: { position: 'absolute', top: 0, right: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff' },
   bottom: { paddingBottom: 12, gap: 10 },
@@ -232,6 +232,6 @@ const styles = StyleSheet.create({
   lootValue: { fontFamily: F.uiBold, fontSize: 15, color: C.ink, marginRight: 8 },
   lootBar: { height: 6, borderRadius: 3, backgroundColor: '#3a2a20', overflow: 'hidden' },
   lootFill: { height: '100%', backgroundColor: C.gold },
-  lootTime: { fontFamily: F.ui, fontSize: 11, color: C.inkDim },
+  lootTime: { fontFamily: F.ui, fontSize: 12, color: C.inkDim },
   harvest: { minWidth: 96, minHeight: 46 },
 });

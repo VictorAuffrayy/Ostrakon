@@ -3,7 +3,7 @@
 
 import {
   BASE_RANK, ENERGY_MAX, FEATURED, FEATURED_4, HERO_BY_ID, Hero, LEVELS, MOON_PRICE, PACKS, PACK_BONUS,
-  CHAPTERS, chapterStart, CONCORD_SIZE, LEVELS_VERSION, OLD_CHAPTER_LEVELS, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, ROSTER, TRAIN_COST, Level, levelAt, Mode, MODES,
+  CHAPTERS, chapterStart, CONCORD_SIZE, LEVELS_VERSION, OLD_CHAPTER_LEVELS, CONCORD_UNLOCK, copiesFor, LEVEL_CAP, levelCost, MAX_RANK, PANTHEONS, RANK_UNLOCK, PantheonId, PASS_PRICE, PASS_STEP, PASS_TIERS, PassReward, passFree, passHeroic, RANKS, PITY_HARD, PITY_SOFT, PULL_COST, RATE_4, RATE_5, ROSTER, TRAIN_COST, Level, levelAt, Mode, MODES,
 } from './data';
 import { countStars } from './objectives';
 
@@ -248,6 +248,10 @@ export function ascendCheck(s: GameState, id: string): AscendCheck {
 }
 
 export const canAscend = (s: GameState, id: string) => ascendCheck(s, id).ok;
+/** Pastille de l'onglet Héros : au moins une ascension possible. */
+export const heroesReady = (s: GameState) => ROSTER.some((h) => s.owned[h.id] && canAscend(s, h.id));
+/** Pastille de l'Oracle : de quoi faire une invocation ×10. */
+export const oracleReady = (s: GameState) => s.gems >= PULL_COST * 10;
 
 export function ascend(state: GameState, id: string): { state: GameState; message: string; ok: boolean } {
   const c = ascendCheck(state, id);
@@ -324,6 +328,15 @@ export function levelUp(state: GameState, id: string, times = 1): { state: GameS
   return { state: s, gained, message: `${HERO_BY_ID[id].name} passe niveau ${heroLevel(s, id)}` };
 }
 
+/** Le héros de l'équipe à renforcer en premier : une ascension possible, sinon le plus bas niveau montable. */
+export function upgradeTarget(s: GameState, squad: Hero[]): string | null {
+  if (!squad.length) return null;
+  const asc = squad.find((h) => canAscend(s, h.id));
+  if (asc) return asc.id;
+  const byLevel = [...squad].sort((a, b) => heroLevel(s, a.id) - heroLevel(s, b.id));
+  return (byLevel.find((h) => levelCheck(s, h.id).ok) ?? byLevel[0]).id;
+}
+
 /** Équipe choisie par le joueur, sinon les 4 héros les plus puissants. */
 export const team = (s: GameState): Hero[] => {
   const picked = (s.squad ?? []).filter((id) => s.owned[id]).map((id) => HERO_BY_ID[id]).filter(Boolean);
@@ -396,11 +409,29 @@ export type PullResult = { hero: Hero; isNew: boolean };
 
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
+/** Taux de base par héros, tirés des mêmes règles que rollOne (hors faveur). */
+export function heroRates(): { hero: Hero; rate: number }[] {
+  const of = (r: number) => ROSTER.filter((h) => h.rarity === r);
+  const r5 = of(5), r4 = of(4), r3 = of(3);
+  const others5 = r5.filter((h) => h.id !== FEATURED);
+  return [
+    ...r5.map((h) => ({ hero: h, rate: h.id === FEATURED ? RATE_5 / 2 : RATE_5 / 2 / others5.length })),
+    ...r4.map((h) => ({ hero: h, rate: RATE_4 * ((FEATURED_4.includes(h.id) ? 0.5 / FEATURED_4.length : 0) + 0.5 / r4.length) })),
+    ...r3.map((h) => ({ hero: h, rate: (1 - RATE_5 - RATE_4) / r3.length })),
+  ];
+}
+
+/** Part des ★4 qui sont un des ★4 mis en avant. */
+export function featured4Share(): number {
+  const n4 = ROSTER.filter((h) => h.rarity === 4).length;
+  return 0.5 + 0.5 * FEATURED_4.length / n4;
+}
+
 function rollOne(s: GameState): PullResult {
   s.pity5++;
   s.pity4++;
   s.totalPulls++;
-  let chance5 = 0.006;
+  let chance5 = RATE_5;
   if (s.pity5 >= PITY_SOFT) chance5 += (s.pity5 - (PITY_SOFT - 1)) * 0.06;
   if (s.pity5 >= PITY_HARD) chance5 = 1;
   const r = Math.random();
@@ -416,7 +447,7 @@ function rollOne(s: GameState): PullResult {
     s.pityAt5.push(s.pity5);
     s.pity5 = 0;
     s.pity4 = 0;
-  } else if (s.pity4 >= 10 || r < chance5 + 0.051) {
+  } else if (s.pity4 >= 10 || r < chance5 + RATE_4) {
     hero = Math.random() < 0.5 ? HERO_BY_ID[pick(FEATURED_4)] : pick(ROSTER.filter((h) => h.rarity === 4));
     s.pity4 = 0;
   } else {
@@ -561,6 +592,19 @@ export function buyPack(state: GameState, i: number): { state: GameState; messag
   s.bought[i] = true;
   s.spent += price;
   return { state: s, message: `+${fmt(add)} ambroisie${first ? ' (première offrande ×2)' : ''}` };
+}
+
+/** Équivalent indicatif en euros d'une quantité d'ambroisie, au tarif du pack de 14,99 € (bonus compris). */
+export const REF_PACK = 2;
+export function gemsToEur(gems: number): number {
+  const [price, g] = PACKS[REF_PACK];
+  return Math.round((gems * price) / (g + PACK_BONUS[REF_PACK]) * 100) / 100;
+}
+
+/** Plus petit pack qui couvre `missing` ambroisie (le dernier si aucun ne suffit). */
+export function packFor(state: GameState, missing: number): number {
+  const i = PACKS.findIndex(([, g], k) => g + (state.bought[k] ? PACK_BONUS[k] : g) >= missing);
+  return i < 0 ? PACKS.length - 1 : i;
 }
 
 export function buyMoon(state: GameState) {

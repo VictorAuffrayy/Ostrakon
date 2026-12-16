@@ -39,7 +39,9 @@ const Wreath = () => (
   </Svg>
 );
 
-export function TabBar({ tab, onChange, bottomInset }: { tab: Tab; onChange: (t: Tab) => void; bottomInset: number }) {
+export function TabBar({ tab, onChange, bottomInset, badges = {} }: {
+  tab: Tab; onChange: (t: Tab) => void; bottomInset: number; badges?: Partial<Record<Tab, boolean>>;
+}) {
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(bottomInset, 6) }]}>
       <Meander height={10} color="#8f4424" bg={C.wineDeep} />
@@ -51,12 +53,14 @@ export function TabBar({ tab, onChange, bottomInset }: { tab: Tab; onChange: (t:
               key={id}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
+              accessibilityLabel={badges[id] ? `${label}, nouveauté` : label}
               onPress={() => { tap(); onChange(id); }}
               style={[styles.tab, on && styles.tabOn]}
             >
               <View style={styles.iconBox}>
                 {on ? <Wreath /> : null}
                 <Icon size={on ? 32 : 34} />
+                {badges[id] ? <View style={styles.dot} /> : null}
               </View>
               <Text style={[styles.label, on && { color: C.goldLight }]}>{label}</Text>
             </Pressable>
@@ -73,5 +77,6 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingTop: 4, paddingBottom: 2, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: 'rgba(0,0,0,0.4)' },
   tabOn: { backgroundColor: 'rgba(255,200,120,0.1)' },
   iconBox: { width: 64, height: 50, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 2, right: 8, width: 12, height: 12, borderRadius: 6, backgroundColor: '#e02a20', borderWidth: 2, borderColor: '#fff' },
   label: { fontFamily: F.uiBold, color: C.marble, fontSize: 15, ...textShadow },
 });
