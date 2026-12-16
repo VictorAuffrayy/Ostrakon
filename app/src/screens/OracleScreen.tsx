@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   nextText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
   hint: { fontFamily: F.ui, fontSize: 14, color: C.inkDim, paddingHorizontal: 16, marginTop: 6 },
   buttons: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, marginTop: 6, alignItems: 'center' },
-  pull: { flex: 1, minHeight: 56 },
+  pull: { minHeight: 56 },
   pullRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pullText: { fontFamily: F.uiBold, fontSize: 18, color: '#fff3e0', ...textShadow },
   euro: { fontFamily: F.ui, fontSize: 13, color: C.inkDim, textAlign: 'center', marginTop: 4 },

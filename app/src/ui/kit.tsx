@@ -89,24 +89,25 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
 }) {
   const fill = active ? C.gold : color;
   const press = usePressScale(0.94);
-  // Le tesson est dessiné dans un calque collé aux bords du bouton, et c'est ce calque qu'on mesure :
-  // le dessin ne peut ainsi jamais agrandir le bouton (sur téléphone, mesurer le bouton lui-même
-  // le faisait grandir sans fin). Une taille en % n'est pas fiable non plus sur téléphone.
+  // Le bouton lui-même porte la taille (marges, hauteur minimale, style reçu). Le tesson est dessiné
+  // dans un calque collé à ses bords, mesuré à part : le dessin n'influence jamais la taille.
+  // Rien ne « remplit l'espace disponible » : sur Android, dans une page qui défile, cet espace
+  // vaut toute la hauteur de l'écran et le tesson devenait géant.
   const [box, setBox] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     if (Math.abs(w - box.w) > 0.5 || Math.abs(h - box.h) > 0.5) setBox({ w, h });
   };
+  const scale = { transform: [{ scale: press.scale }] };
   return (
     <Pressable
       onPress={() => { tap(); onPress?.(); }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       disabled={disabled}
-      style={[style, disabled && { opacity: 0.5 }]}
+      style={[styles.shard, style, disabled && { opacity: 0.5 }]}
     >
-      <Animated.View style={[styles.shard, { flexGrow: 1, transform: [{ scale: press.scale }] }]}>
-      <View pointerEvents="none" onLayout={onLayout} style={styles.shardLayer}>
+      <Animated.View pointerEvents="none" onLayout={onLayout} style={[styles.shardLayer, scale]}>
         {box.w > 0 ? (
           <Svg width={box.w} height={box.h} viewBox="0 0 100 40" preserveAspectRatio="none">
             <Polygon points="3,4 30,1 70,3 97,1 99,20 96,38 60,39 25,37 1,39 2,20" fill="#3a1a0c" />
@@ -114,8 +115,9 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
             <Polygon points="5,6 30,3 70,5 95,3 95,9 5,11" fill="#ffffff" opacity="0.18" />
           </Svg>
         ) : null}
-      </View>
-      {children ?? <Text style={[styles.shardText, active && { color: C.brown }, textStyle]}>{title}</Text>}
+      </Animated.View>
+      <Animated.View style={scale}>
+        {children ?? <Text style={[styles.shardText, active && { color: C.brown }, textStyle]}>{title}</Text>}
       </Animated.View>
     </Pressable>
   );
