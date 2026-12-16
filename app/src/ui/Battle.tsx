@@ -12,6 +12,7 @@ import { ND } from './anim';
 import { SKILL } from './assets';
 import { Fx, FxView, HERO_H, HERO_W, Pt, ROLE_COLOR, ROLE_KEY, ULTI_NAME } from './battleFx';
 import { HeroArt } from './HeroArt';
+import { buzz, play } from './sound';
 
 export type HeroGauge = { hp: number; max: number; energy: number; dead: boolean };
 export type BattleControl = { ulti: (i: number) => void };
@@ -119,6 +120,7 @@ export function Battle({
     add({ kind: 'dmg', at: mobPos[m], text: crit ? `${fmt(dmg)} !` : fmt(dmg), color: crit ? '#ffcf3a' : '#fff', big: crit });
     if (mob.hp <= 0) {
       mob.alive = false;
+      if (story) play('coup');
       Animated.timing(life[m], { toValue: 0, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start();
       if (!story) add({ kind: 'dmg', at: { x: mobPos[m].x, y: mobPos[m].y + 30 }, text: `+${8 + wave.current} or`, color: '#ffd76a' });
       if (mobs.every((x) => !x.alive)) {
@@ -195,6 +197,7 @@ export function Battle({
     const base = 120 + Math.random() * 90;
     if (ulti) {
       u.energy = 0;
+      if (story) { play('ultime'); buzz('heavy'); }
       add({ kind: 'skill', at: heroPos[h], icon: SKILL[ROLE_KEY[hero.role]][2], text: ULTI_NAME[hero.role], color });
     } else {
       u.energy = Math.min(100, u.energy + 34);

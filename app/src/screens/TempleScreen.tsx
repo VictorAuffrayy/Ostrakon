@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useState } from 'react';
 import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, levelAt, LEVELS, Mode, MODES } from '../game/data';
+import { CHAPTERS, FEATURE_UNLOCK, levelAt, LEVELS, Mode, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { questsReady } from '../game/quests';
 import { eventsReady } from '../game/social';
@@ -17,6 +17,8 @@ import { AmbrosiaIcon, CoinIcon, IchorIcon, SwordsIcon } from '../ui/icons';
 import { Backdrop, compact, GoldPlate, Meander, ResourceBar, Shard, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
+import { play } from '../ui/sound';
+import { Coach } from '../ui/Coach';
 
 /** Petit bouton rond au bord de l'arène (offrande du jour, événement, carte). */
 function RoundButton({ onPress, dot, label, children }: { onPress: () => void; dot?: boolean; label: string; children: ReactNode }) {
@@ -66,6 +68,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
 
   const harvest = () => {
     const r = claimIdle(state);
+    play(r.state !== state ? 'pieces' : 'refus');
     setState(r.state);
     showToast(r.message);
   };
@@ -79,7 +82,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
       <LinearGradient colors={['rgba(20,8,10,0.35)', 'transparent', 'rgba(20,8,10,0.8)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
 
       <View style={[styles.top, { paddingTop: topInset + 6 }]}>
-        <View style={styles.profile}>
+        <Pressable style={styles.profile} onPress={() => { tap(); open({ kind: 'settings' }); }} accessibilityRole="button" accessibilityLabel="Profil et réglages" hitSlop={6}>
           <LinearGradient colors={['#f0e8da', '#c9bfae']} style={styles.avatar}>
             <Image source={BRAND.avatar} style={{ width: 34, height: 34 }} />
           </LinearGradient>
@@ -87,7 +90,8 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
             <Text style={styles.levelText}>Niv. {concordCircle(state).level}</Text>
             <View style={styles.xp}><View style={[styles.xpFill, { width: `${(concordCircle(state).level / 200) * 100}%` }]} /></View>
           </View>
-        </View>
+          <View style={styles.gear}><Text style={styles.gearText}>⚙</Text></View>
+        </Pressable>
         <View style={{ flex: 1 }}>
           <ResourceBar gems={state.gems} gold={state.gold} energy={`${state.energy}`} onShop={() => go('agora')} />
         </View>
@@ -109,16 +113,16 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {/* Colonne gauche : phratrie, événements, inventaire. */}
         <View style={[styles.side, { width: 56 }]}>
-          <FadeIn delay={150}>
+          {state.progress >= FEATURE_UNLOCK.guild ? <FadeIn delay={150}>
             <RoundButton label="Phratrie" dot={!!state.guild && (state.guildDonated !== today(state) || state.guildBossDay !== today(state))} onPress={() => open({ kind: 'guild' })}>
               <Image source={ICON.medHeros} resizeMode="contain" style={styles.sideImg} />
             </RoundButton>
-          </FadeIn>
-          <FadeIn delay={250}>
+          </FadeIn> : null}
+          {state.progress >= FEATURE_UNLOCK.events ? <FadeIn delay={250}>
             <RoundButton label="Événements" dot={eventsReady(state) > 0} onPress={() => open({ kind: 'events' })}>
               <Image source={ICON.ticket} resizeMode="contain" style={styles.sideImg} />
             </RoundButton>
-          </FadeIn>
+          </FadeIn> : null}
           <FadeIn delay={350}>
             <RoundButton label="Inventaire" onPress={() => open({ kind: 'inventory' })}>
               <Image source={SHOP.coffres[0]} resizeMode="contain" style={styles.sideImg} />
@@ -146,12 +150,12 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
             </RoundButton>
           </FadeIn>
           <FadeIn delay={100}>
-            <RoundButton label="Offrande" dot={!dailyDone} onPress={() => { const r = claimDaily(state); setState(r.state); showToast(r.message); }}>
+            <RoundButton label="Offrande" dot={!dailyDone} onPress={() => { const r = claimDaily(state); play(r.state !== state ? 'pieces' : 'refus'); setState(r.state); showToast(r.message); }}>
               <AmbrosiaIcon size={30} />
             </RoundButton>
           </FadeIn>
           <FadeIn delay={200}>
-            <RoundButton label="Zeus" dot={oracleReady(state)} onPress={() => go('oracle')}>
+            <RoundButton label="Zeus" dot={state.tutorialDone && oracleReady(state)} onPress={() => go('oracle')}>
               <Image source={ZEUS_BANNER} resizeMode="cover" style={styles.eventImg} />
             </RoundButton>
           </FadeIn>
@@ -187,6 +191,7 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
           </Pulse>
         </View>
 
+        <Coach id="temple-fight" style={{ marginHorizontal: 18 }}>
         <GoldPlate
           title={finished ? (mode < 2 ? `Passer en ${MODES[mode + 1].name}` : 'Histoire terminée') : level.boss ? 'Défier le boss' : level.elite ? `Défier le gardien ${level.name}` : `Défier l'étape ${level.name}`}
           subtitle={
@@ -197,8 +202,8 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
           icon={<SwordsIcon size={24} color="#3b2410" />}
           onPress={challenge}
           disabled={finished && mode >= 2}
-          style={{ marginHorizontal: 18 }}
         />
+        </Coach>
       </View>
     </View>
   );
@@ -206,7 +211,9 @@ export function TempleScreen({ go, open, topInset }: ScreenProps) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 6, gap: 6, backgroundColor: 'rgba(42,12,21,0.85)' },
-  profile: { flexDirection: 'row', alignItems: 'center' },
+  profile: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  gear: { position: 'absolute', left: 28, bottom: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#3a1018', borderWidth: 1.5, borderColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  gearText: { fontSize: 12, color: C.goldLight, lineHeight: 14 },
   avatar: { width: 42, height: 42, borderRadius: 6, padding: 4, borderWidth: 1.5, borderColor: '#8a7a6a' },
   levelBox: { marginLeft: 4, backgroundColor: 'rgba(28,10,12,0.85)', borderRadius: 6, borderWidth: 1.5, borderColor: '#6a4a2a', paddingHorizontal: 6, paddingVertical: 3 },
   levelText: { fontFamily: F.uiBold, color: C.ink, fontSize: 14 },

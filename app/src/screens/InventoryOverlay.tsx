@@ -3,6 +3,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HERO_BY_ID, ROSTER, SOURCES } from '../game/data';
 import { useGame } from '../game/GameProvider';
@@ -24,6 +25,7 @@ const TABS: [Kind | 'tout', string][] = [['tout', 'Tout'], ['ressources', 'Resso
 
 export function InventoryOverlay({ topInset, onClose, onOpenHero }: { topInset: number; onClose: () => void; onOpenHero: (id: string) => void }) {
   const { state } = useGame();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Kind | 'tout'>('tout');
   const [sel, setSel] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function InventoryOverlay({ topInset, onClose, onOpenHero }: { topInset: 
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Page title="INVENTAIRE" subtitle={`${resources.length} ressources · ${copies.length} héros en double`} topInset={topInset} onClose={onClose} bottomPad={item ? 260 : 90}>
+      <Page title="INVENTAIRE" subtitle={`${resources.length} ressources · ${copies.length} héros en double`} topInset={topInset} onClose={onClose} bottomPad={(item ? 260 : 90) + insets.bottom}>
         <View style={styles.grid}>
           {items.map((x) => (
             <Pressable key={x.id} onPress={() => { tap(); setSel(x.id === sel ? null : x.id); }} style={({ pressed }) => [pressed && { transform: [{ scale: 0.94 }] }]}>
@@ -56,6 +58,7 @@ export function InventoryOverlay({ topInset, onClose, onOpenHero }: { topInset: 
                 {x.icon(cell * 0.62)}
                 <Text style={styles.count}>{compact(x.count)}</Text>
               </LinearGradient>
+              <Text style={[styles.label, { width: cell }]} numberOfLines={2}>{x.kind === 'heros' ? HERO_BY_ID[x.id].name : x.name}</Text>
             </Pressable>
           ))}
           {!items.length ? <Text style={styles.v}>Aucun héros en double pour l’instant. Les doublons viennent des invocations.</Text> : null}
@@ -64,7 +67,7 @@ export function InventoryOverlay({ topInset, onClose, onOpenHero }: { topInset: 
 
       {/* Détail de la case choisie, au-dessus des onglets. */}
       {item ? (
-        <PopIn style={styles.detail} key={item.id}>
+        <PopIn style={[styles.detail, { bottom: 76 + insets.bottom }]} key={item.id}>
           <View style={styles.detailRow}>
             <LinearGradient colors={TIER[item.tier]} style={[styles.cell, { width: 62, height: 62 }]}>{item.icon(42)}</LinearGradient>
             <View style={{ flex: 1 }}>
@@ -84,7 +87,7 @@ export function InventoryOverlay({ topInset, onClose, onOpenHero }: { topInset: 
         </PopIn>
       ) : null}
 
-      <View style={styles.tabs}>
+      <View style={[styles.tabs, { paddingBottom: Math.max(14, insets.bottom + 6) }]}>
         {TABS.map(([t, label]) => (
           <Pressable key={t} onPress={() => { tap(); setTab(t); setSel(null); }} style={[styles.tab, tab === t && styles.tabOn]}>
             <Text style={[styles.tabText, tab === t && { color: '#3a2410' }]}>{label}</Text>
@@ -99,6 +102,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'center', maxWidth: 520 },
   cell: { borderRadius: 8, borderWidth: 2, borderColor: '#1a0a08', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cellOn: { borderColor: C.goldLight },
+  label: { fontFamily: F.uiBold, fontSize: 12, lineHeight: 14, color: C.ink, textAlign: 'center', marginTop: 3 },
   count: { position: 'absolute', right: 4, bottom: 1, fontFamily: F.uiBold, fontSize: 13, color: '#fff', ...textShadow },
   phi: { fontFamily: F.titleBlack, color: C.gold, ...textShadow },
   detail: { position: 'absolute', left: 10, right: 10, bottom: 76, backgroundColor: 'rgba(42,12,21,0.98)', borderRadius: 12, borderWidth: 2, borderColor: C.gold, padding: 12, gap: 6 },
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
   k: { fontFamily: F.uiBold, color: C.goldLight },
   v: { fontFamily: F.ui, fontSize: 14, color: C.inkDim },
   tabs: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 6, padding: 8, paddingBottom: 14, backgroundColor: '#2a0c15', borderTopWidth: 2, borderTopColor: '#8f4424' },
-  tab: { flex: 1, backgroundColor: '#a8402a', paddingVertical: 10, borderRadius: 6, alignItems: 'center' },
+  tab: { flex: 1, backgroundColor: '#a8402a', paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: 6, alignItems: 'center' },
   tabOn: { backgroundColor: C.gold },
   tabText: { fontFamily: F.uiBold, fontSize: 16, color: '#f6e0d0' },
 });

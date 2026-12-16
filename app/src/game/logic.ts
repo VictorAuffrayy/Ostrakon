@@ -54,7 +54,18 @@ export type GameState = {
   eventLast: string; // dernier jour compté
   eventClaims: Record<string, boolean>; // paliers d'événements déjà récupérés
   quests: QuestLog; // compteurs des quêtes du jour et de la semaine
+  settings: Settings;
+  tutorialIntro: boolean; // message d'accueil du tutoriel lu
+  tutorialDone: boolean; // tutoriel terminé ou passé
 };
+
+export type Settings = {
+  music: boolean;
+  sfx: boolean;
+  haptics: boolean;
+  reduceMotion: boolean; // moins d'animations permanentes (pulsations, flottements, lueurs)
+};
+export const DEFAULT_SETTINGS: Settings = { music: true, sfx: true, haptics: true, reduceMotion: false };
 
 /** Actions comptées par les quêtes. */
 export type QuestKey = 'win' | 'fight' | 'pull' | 'idle' | 'levelup' | 'ascend' | 'train' | 'offering' | 'donate' | 'boss';
@@ -113,6 +124,9 @@ export const freshState = (): GameState => ({
   eventLast: '',
   eventClaims: {},
   quests: { day: '', week: '', d: {}, w: {}, claimed: {} },
+  settings: { ...DEFAULT_SETTINGS },
+  tutorialIntro: false,
+  tutorialDone: false,
 });
 
 /** Convertit un index de niveau de l'ancien découpage (5 puis 10 par chapitre) vers 50 par chapitre. */
@@ -183,12 +197,31 @@ export function normalize(saved: Partial<GameState> | null): GameState {
     }
   }
   if (!Array.isArray(s.modeProgress) || s.modeProgress.length < 2) s.modeProgress = [0, 0];
+  s.settings = { ...DEFAULT_SETTINGS, ...(saved?.settings ?? {}) };
+  // Sauvegarde d'avant le tutoriel : un joueur qui a déjà combattu n'en a plus besoin.
+  if (saved && saved.tutorialDone === undefined) {
+    s.tutorialDone = (saved.progress ?? 0) > 0;
+    s.tutorialIntro = s.tutorialDone;
+  }
   if (!modeOpen(s, s.mode)) s.mode = 0;
   if (s.energyDay !== today(s)) {
     s.energy = ENERGY_MAX;
     s.energyDay = today(s);
   }
   return s;
+}
+
+// --- Tutoriel ---
+
+/** Étape du tutoriel, déduite de l'avancée : il suit le joueur au lieu de le bloquer. */
+export type TutoStep = 'intro' | 'fight' | 'summon' | 'level' | 'end';
+export function tutoStep(s: GameState): TutoStep | null {
+  if (s.tutorialDone) return null;
+  if (!s.tutorialIntro) return 'intro';
+  if (s.progress < 1) return 'fight';
+  if (s.totalPulls < 1) return 'summon';
+  if (!Object.values(s.level ?? {}).some((l) => l > 1)) return 'level';
+  return 'end';
 }
 
 // --- Ascension ---

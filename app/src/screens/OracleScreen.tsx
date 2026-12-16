@@ -1,7 +1,7 @@
 // Bannière d'invocation limitée : Zeus, ses trois ★4 à taux augmenté et la Faveur des dieux (pitié).
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { BANNER_DAYS_LEFT, FEATURED_4, HERO_BY_ID, PACK_BONUS, PACKS, PITY_HARD, PITY_SOFT, PULL_COST } from '../game/data';
@@ -15,6 +15,7 @@ import { AmbrosiaIcon, Laurel } from '../ui/icons';
 import { GoldPlate, Meander, ResourceBar, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
+import { Coach, useCoachTarget } from '../ui/Coach';
 
 /** Anneau de la Faveur des dieux, avec le repère du 74e tirage. */
 function FavorRing({ value }: { value: number }) {
@@ -44,6 +45,9 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
   const cardW = Math.min(110, (width - 64) / 3);
 
   const [ask, setAsk] = useState<ConfirmSpec | null>(null);
+  // Tutoriel : on fait défiler jusqu'aux boutons d'invocation.
+  const coach = useCoachTarget();
+  const scroll = useRef<ScrollViewInstance>(null);
   const pull = (n: number) => {
     const r = summon(state, n);
     if (!r) {
@@ -73,7 +77,7 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
         <ResourceBar gems={state.gems} gold={state.gold} onShop={() => go('agora')} />
       </View>
       <Meander height={10} color="#8f4424" />
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 24 }} onContentSizeChange={() => { if (coach === 'oracle-10') scroll.current?.scrollToEnd({ animated: true }); }}>
         <View style={styles.tagWrap}>
           <Shard title={`Bannière limitée · encore ${BANNER_DAYS_LEFT} jours`} textStyle={{ fontSize: 15 }} />
         </View>
@@ -141,6 +145,7 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
           <Text style={styles.euro}>≈ {eur(gemsToEur(PULL_COST))}</Text>
           </View>
           <View style={{ flex: 1.15 }}>
+          <Coach id="oracle-10">
           <Pulse scale={1.03} duration={1800} active={state.gems >= PULL_COST * 10}>
             <GoldPlate
               title={`×10 · ${fmt(PULL_COST * 10)}`}
@@ -149,6 +154,7 @@ export function OracleScreen({ go, open, topInset }: ScreenProps) {
               onPress={() => pull(10)}
             />
           </Pulse>
+          </Coach>
           <Text style={styles.euro}>≈ {eur(gemsToEur(PULL_COST * 10))}</Text>
           </View>
         </View>

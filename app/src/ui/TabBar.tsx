@@ -6,6 +6,7 @@ import Svg, { Circle, Ellipse, G } from 'react-native-svg';
 import { BrazierIcon, HelmetIcon, ScrollIcon, StallIcon, TempleIcon } from './icons';
 import { Meander, tap } from './kit';
 import { C, F, textShadow } from './theme';
+import { Coach } from './Coach';
 
 export type Tab = 'temple' | 'heros' | 'oracle' | 'histoire' | 'agora';
 
@@ -57,11 +58,13 @@ export function TabBar({ tab, onChange, bottomInset, badges = {} }: {
               onPress={() => { tap(); onChange(id); }}
               style={[styles.tab, on && styles.tabOn]}
             >
-              <View style={styles.iconBox}>
-                {on ? <Wreath /> : null}
-                <Icon size={on ? 32 : 34} />
-                {badges[id] ? <View style={styles.dot} /> : null}
-              </View>
+              <Coach id={`tab-${id}`}>
+                <View style={styles.iconBox}>
+                  {on ? <Wreath /> : null}
+                  <Icon size={on ? 32 : 34} />
+                  {badges[id] ? <View style={styles.dot} /> : null}
+                </View>
+              </Coach>
               <Text style={[styles.label, on && { color: C.goldLight }]}>{label}</Text>
             </Pressable>
           );

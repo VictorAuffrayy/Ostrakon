@@ -12,6 +12,7 @@ import { RewardIcon, rewardLabel } from '../ui/RewardIcon';
 import { C, F, textShadow } from '../ui/theme';
 import { Tab } from '../ui/TabBar';
 import { Overlay } from './nav';
+import { play } from '../ui/sound';
 
 const TABS: [QuestTab, string][] = [['jour', 'Jour'], ['hebdo', 'Hebdo'], ['histoire', 'Histoire']];
 
@@ -21,7 +22,7 @@ export function QuestsOverlay({ topInset, onClose, go, open }: {
   const insets = useSafeAreaInsets();
   const { state, setState, showToast } = useGame();
   const [tab, setTab] = useState<QuestTab>('jour');
-  const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
+  const apply = (r: { state: typeof state; message: string }) => { if (r.state !== state) play('pieces'); else play('refus'); setState(r.state); showToast(r.message); };
 
   // Prêtes d'abord, puis en cours, puis récupérées.
   const order = (q: Quest) => (questReady(state, tab, q) ? 0 : questClaimed(state, tab, q.id) ? 2 : 1);

@@ -1,12 +1,12 @@
 // Briques d'interface communes : frise, plaques dorées, tessons, pastilles, en-têtes.
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
 import { ReactNode, useId, useState } from 'react';
-import { Animated, Image, ImageSourcePropType, LayoutChangeEvent, Platform, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Animated, Image, ImageSourcePropType, LayoutChangeEvent, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Defs, Path, Pattern, Polygon, Rect } from 'react-native-svg';
 
 import { fmt } from '../game/logic';
 import { usePressScale } from './anim';
+import { buzz, play } from './sound';
 import { AmbrosiaIcon, ChevronLeft, CoinIcon, EnergyIcon, Laurel } from './icons';
 import { C, F, FILL, textShadow } from './theme';
 
@@ -16,7 +16,8 @@ export function Backdrop({ source, width, height, top = 0 }: { source: ImageSour
 }
 
 export const tap = () => {
-  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+  play('tap');
+  buzz();
 };
 
 /** Frise de méandres grecs. */

@@ -81,7 +81,7 @@ export function RatesSheet({ onClose, topInset }: { onClose: () => void; topInse
           <Shard title="Jour suivant" onPress={() => { setState(nextDay(state)); showToast('Un jour a passé : énergie rechargée.'); }} />
           <Shard title="+10 000 ambroisie" onPress={() => { setState({ ...state, gems: state.gems + 10000 }); showToast('+10 000 ambroisie'); }} />
           <Shard title="+50 000 or et ichor" onPress={() => { setState({ ...state, gold: state.gold + 50000, ichor: state.ichor + 50000, shards: state.shards + 100 }); showToast('+50 000 or · +50 000 ichor · +100 éclats'); }} />
-          <Shard title="Réinitialiser" color="#7a2a1a" onPress={() => { setState(resetState()); showToast('Partie réinitialisée.'); onClose(); }} />
+          <Shard title="Réinitialiser" color="#7a2a1a" onPress={() => { setState(resetState(state)); showToast('Partie réinitialisée.'); onClose(); }} />
         </View>
       </ScrollView>
       <Pressable onPress={() => { tap(); onClose(); }} style={[styles.close, { top: topInset + 8 }]} accessibilityLabel="Fermer">

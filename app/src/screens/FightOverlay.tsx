@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { CHAPTERS, LEVELS, levelAt, MODES } from '../game/data';
+import { CHAPTERS, FEATURE_UNLOCK, LEVELS, levelAt, MODES } from '../game/data';
 import { useGame } from '../game/GameProvider';
 import { combos, fmt, FightResult, progressOf, resolveFight, squadPower, starMaskOf, team, upgradeTarget } from '../game/logic';
 import { countStars, objectivesMask, objectivesOf } from '../game/objectives';
@@ -16,6 +16,8 @@ import { ROLE_COLOR } from '../ui/battleFx';
 import { HeroArt } from '../ui/HeroArt';
 import { Backdrop, GoldPlate, Meander, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
+import { buzz, play } from '../ui/sound';
+import { Coach } from '../ui/Coach';
 
 export function FightOverlay({ level, topInset, onClose, onRetry, onAgain, onNext, onOpenHero }: {
   level: number; topInset: number; onClose: () => void;
@@ -61,6 +63,8 @@ export function FightOverlay({ level, topInset, onClose, onRetry, onAgain, onNex
     const r = resolveFight(state, level, win, mask, power);
     setState(r.state);
     setResult(r.result);
+    play(win ? 'victoire' : 'defaite');
+    buzz(win ? 'success' : 'heavy');
   };
 
   const cardW = (width - 24 - 3 * 8) / 4;
@@ -175,6 +179,8 @@ export function FightOverlay({ level, topInset, onClose, onRetry, onAgain, onNex
                 <Text style={styles.resultText}>
                   {result.reward ? `+${result.reward} ambroisie · ` : ''}+{fmt(result.gold)} or
                   {L.boss && result.reward ? '\nChapitre terminé !' : ''}
+                  {!mode && level + 1 === FEATURE_UNLOCK.events ? '\nNouveau au Temple : les Événements' : ''}
+                  {!mode && level + 1 === FEATURE_UNLOCK.guild ? '\nNouveau au Temple : la Phratrie' : ''}
                 </Text>
                 <View style={styles.objList}>
                   {objectives.map((o, i) => {
@@ -201,7 +207,7 @@ export function FightOverlay({ level, topInset, onClose, onRetry, onAgain, onNex
             )}
             {result.win ? (
               <View style={styles.resultButtons}>
-                <Shard title="Retour" onPress={onClose} style={{ flex: 1 }} textStyle={{ fontSize: 16 }} />
+                <Coach id="fight-back" style={{ flex: 1 }}><Shard title="Retour" onPress={onClose} textStyle={{ fontSize: 16 }} /></Coach>
                 {next != null ? <GoldPlate size="m" title="Étape suivante" onPress={() => onNext(next)} style={{ flex: 1.4 }} /> : null}
               </View>
             ) : (

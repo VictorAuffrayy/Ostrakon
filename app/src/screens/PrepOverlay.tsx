@@ -16,6 +16,7 @@ import { SwordsIcon } from '../ui/icons';
 import { Backdrop, GoldPlate, StoneSquare, tap } from '../ui/kit';
 import { ObjectiveList } from '../ui/ObjectiveList';
 import { C, F, textShadow } from '../ui/theme';
+import { Coach } from '../ui/Coach';
 
 export function PrepOverlay({ level, topInset, onClose, onStart }: {
   level: number; topInset: number; onClose: () => void; onStart: () => void;
@@ -201,14 +202,15 @@ export function PrepOverlay({ level, topInset, onClose, onStart }: {
               ))}
             </View>
           </View>
-          <GoldPlate
-            title={L.boss ? 'Affronter' : 'Combattre'}
-            icon={<SwordsIcon size={22} color="#3b2410" />}
-            onPress={start}
-            disabled={!picked.length}
-            size="m"
-            style={{ flex: 1 }}
-          />
+          <Coach id="prep-start" style={{ flex: 1 }}>
+            <GoldPlate
+              title={L.boss ? 'Affronter' : 'Combattre'}
+              icon={<SwordsIcon size={22} color="#3b2410" />}
+              onPress={start}
+              disabled={!picked.length}
+              size="m"
+            />
+          </Coach>
         </View>
       </View>
     </View>

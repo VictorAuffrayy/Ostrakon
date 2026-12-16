@@ -47,4 +47,5 @@ export function useGame() {
   return ctx;
 }
 
-export const resetState = () => normalize(freshState());
+/** Nouvelle partie ; les réglages du joueur sont conservés. */
+export const resetState = (keep?: GameState) => ({ ...normalize(freshState()), ...(keep ? { settings: keep.settings } : {}) });

@@ -20,6 +20,8 @@ import { RankStars, rankFrame } from '../ui/HeroCard';
 import { IchorIcon, Laurel, PantheonMedal } from '../ui/icons';
 import { GoldPlate, Meander, Shard, tap } from '../ui/kit';
 import { C, F, FILL, textShadow } from '../ui/theme';
+import { buzz, play } from '../ui/sound';
+import { Coach } from '../ui/Coach';
 
 const SKILLS: Record<Role, [string, string][]> = {
   Attaquant: [['Frappe', 'Gros dégâts sur une cible.'], ['Assaut', 'Frappe deux fois la même cible.'], ['Ultime', 'Coup décisif, plus fort sur une cible affaiblie.']],
@@ -61,13 +63,15 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
 
   const doLevel = (n: number) => {
     const r = levelUp(state, hero.id, n);
-    if (r.gained) setState(r.state);
+    if (r.gained) { setState(r.state); play('niveau'); buzz('success'); } else play('refus');
     showToast(r.message);
   };
   const doAscend = () => {
     const r = ascend(state, hero.id);
-    if (!r.ok) return showToast(r.message);
+    if (!r.ok) { play('refus'); return showToast(r.message); }
     setState(r.state);
+    play('rare4');
+    buzz('success');
     setPanel(null);
     setBurst(heroRank(r.state, hero.id));
     setTimeout(() => setBurst(null), 2200);
@@ -207,7 +211,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
               </View>
             )}
             <View style={styles.btnRow}>
-              <Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} style={{ flex: 1 }} />
+              <Coach id="hero-level" style={{ flex: 1 }}><Shard title="Niveau +1" onPress={() => doLevel(1)} disabled={!lv.ok} /></Coach>
               <Shard title="Max" color="#a8301a" onPress={() => doLevel(lv.cap - lv.lvl)} disabled={!lv.ok} style={{ flex: 0.6 }} />
               <Pulse active={check.ok} scale={1.05} duration={1200} style={{ flex: 1 }}>
                 <Shard title="Ascension" color={check.ok ? '#3a8a3a' : C.blue} onPress={() => setPanel('ascension')} textStyle={{ marginLeft: 12 }} />

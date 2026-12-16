@@ -74,6 +74,9 @@ export const HERO_BY_ID: Record<string, Hero> = Object.fromEntries(ROSTER.map((h
 
 export const RARITY_COLOR: Record<Rarity, string> = { 3: '#4e8fd1', 4: '#9b5de5', 5: '#e7b54a' };
 
+// Étape d'histoire à atteindre pour voir les fonctions secondaires au Temple (moins de boutons au début).
+export const FEATURE_UNLOCK = { events: 5, guild: 20 };
+
 // Où trouver chaque ressource (inventaire, coûts manquants).
 export const SOURCES = {
   gems: 'Premières victoires, butin de combat, quêtes, Pass, événements.',

@@ -15,6 +15,7 @@ import { ObjectiveList } from '../ui/ObjectiveList';
 import { IchorIcon, LockIcon, SwordsIcon } from '../ui/icons';
 import { Backdrop, GoldPlate, Meander, StoneSquare, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
+import { Coach } from '../ui/Coach';
 
 const STEP = 84; // écart vertical entre deux niveaux
 const NODE = 48;
@@ -164,12 +165,14 @@ export function ChapterMapOverlay({ chapter, topInset, onClose, onFight }: {
           <IchorIcon size={18} /><Text style={styles.rText}>{fmt(ichor)}</Text>
           {gems ? <><Image source={ICON.ambroisie} style={styles.rIcon} /><Text style={styles.rText}>{gems}</Text></> : null}
         </View>
-        <GoldPlate
-          title={selected < progress ? 'Rejouer' : L.boss ? 'Affronter le boss' : 'Combattre'}
-          icon={<SwordsIcon size={24} color="#3b2410" />}
-          onPress={() => onFight(selected)}
-          size="m"
-        />
+        <Coach id="map-fight">
+          <GoldPlate
+            title={selected < progress ? 'Rejouer' : L.boss ? 'Affronter le boss' : 'Combattre'}
+            icon={<SwordsIcon size={24} color="#3b2410" />}
+            onPress={() => onFight(selected)}
+            size="m"
+          />
+        </Coach>
       </View>
     </View>
   );

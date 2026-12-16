@@ -9,6 +9,7 @@ import { Shard } from '../ui/kit';
 import { Page, Panel } from '../ui/Page';
 import { RewardIcon, rewardLabel } from '../ui/RewardIcon';
 import { C, F } from '../ui/theme';
+import { play } from '../ui/sound';
 
 function Banner({ title, sub, colors, days }: { title: string; sub: string; colors: [string, string]; days: number }) {
   return (
@@ -55,7 +56,7 @@ function Milestones({ list, have, unit, onClaim, claims }: {
 
 export function EventsOverlay({ topInset, onClose }: { topInset: number; onClose: () => void }) {
   const { state, setState, showToast } = useGame();
-  const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
+  const apply = (r: { state: typeof state; message: string }) => { if (r.state !== state) play('pieces'); else play('refus'); setState(r.state); showToast(r.message); };
   const claims = state.eventClaims ?? {};
   const ready = loginReady(state);
 

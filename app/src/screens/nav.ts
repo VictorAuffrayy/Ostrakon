@@ -12,6 +12,7 @@ export type Overlay =
   | { kind: 'events' }
   | { kind: 'inventory' }
   | { kind: 'quests' }
+  | { kind: 'settings' }
   | null;
 
 export type ScreenProps = {

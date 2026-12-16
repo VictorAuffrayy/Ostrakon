@@ -12,6 +12,7 @@ import { HeroCard } from '../ui/HeroCard';
 import { Laurel } from '../ui/icons';
 import { Backdrop, Shard, Stars, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
+import { buzz, play } from '../ui/sound';
 
 type Step = 'altar' | 'stars' | { reveal: PullResult } | 'recap';
 
@@ -56,6 +57,10 @@ export function SummonOverlay({ results, onClose, onOpenHero }: {
 
   useEffect(() => {
     fade.setValue(0);
+    if (step === 'altar') play('autel');
+    else if (step === 'stars') { play(top === 5 ? 'rare5' : top === 4 ? 'rare4' : 'rare3'); if (top === 5) buzz('heavy'); }
+    else if (typeof step === 'object') play(step.reveal.hero.rarity === 5 ? 'rare5' : step.reveal.hero.rarity === 4 ? 'rare4' : 'rare3');
+    else if (step === 'recap') play('pieces');
     Animated.timing(fade, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: ND }).start();
     if (step === 'altar' || step === 'stars') {
       const t = setTimeout(() => next(), step === 'altar' ? 1100 : 1700);

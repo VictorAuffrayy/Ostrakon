@@ -13,6 +13,7 @@ import { EnergyIcon, IchorIcon, LockIcon, SwordsIcon } from '../ui/icons';
 import { Backdrop, compact, GoldPlate, Meander, ResourcePill, Shard, StoneSquare, tap } from '../ui/kit';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
+import { Coach } from '../ui/Coach';
 
 /** Île flottante d'un chapitre (illustration générée), grisée tant qu'elle est verrouillée. */
 function Island({ index, dim }: { index: number; dim: boolean }) {
@@ -116,7 +117,7 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
                   ) : null}
                   {!mode && chapterUnlocks(first, first + c.levels).length ? (
                     <Text style={[styles.unlocks, done && { opacity: 0.6 }]} numberOfLines={2}>
-                      {done ? '✓ ' : '🔓 '}{chapterUnlocks(first, first + c.levels).join(' · ')}
+                      {done ? '✓ ' : 'Débloque : '}{chapterUnlocks(first, first + c.levels).join(' · ')}
                     </Text>
                   ) : null}
                 </View>
@@ -163,7 +164,9 @@ export function HistoireScreen({ go, open, topInset }: ScreenProps) {
           {finished && mode < 2 ? (
             <GoldPlate title={MODES[mode + 1].name} icon={<SwordsIcon size={24} color="#3b2410" />} onPress={() => pickMode((mode + 1) as Mode)} style={{ flex: 1.4 }} />
           ) : (
-            <GoldPlate title="Continuer" icon={<SwordsIcon size={24} color="#3b2410" />} onPress={onFight} style={{ flex: 1.4 }} disabled={finished} />
+            <Coach id="histoire-go" style={{ flex: 1.4 }}>
+              <GoldPlate title="Continuer" icon={<SwordsIcon size={24} color="#3b2410" />} onPress={onFight} disabled={finished} />
+            </Coach>
           )}
         </View>
       </View>

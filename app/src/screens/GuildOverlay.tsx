@@ -13,6 +13,7 @@ import { compact, GoldPlate, Shard } from '../ui/kit';
 import { Page, Panel } from '../ui/Page';
 import { RewardIcon, rewardLabel } from '../ui/RewardIcon';
 import { C, F, textShadow } from '../ui/theme';
+import { play } from '../ui/sound';
 
 function Coins({ n }: { n: number }) {
   return (
@@ -25,7 +26,7 @@ function Coins({ n }: { n: number }) {
 
 export function GuildOverlay({ topInset, onClose }: { topInset: number; onClose: () => void }) {
   const { state, setState, showToast } = useGame();
-  const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
+  const apply = (r: { state: typeof state; message: string }) => { if (r.state !== state) play('pieces'); else play('refus'); setState(r.state); showToast(r.message); };
   const g = guildOf(state);
 
   if (!g) {

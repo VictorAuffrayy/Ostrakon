@@ -16,6 +16,7 @@ import { IchorIcon } from '../ui/icons';
 import { compact, Meander, ScreenTitle, Shard, StoneSquare, tap } from '../ui/kit';
 import { C, F, FILL } from '../ui/theme';
 import { ScreenProps } from './nav';
+import { Coach } from '../ui/Coach';
 
 type Filter = 'all' | '3' | '4' | '5' | (typeof PANTHEON_IDS)[number];
 type Mode = 'mine' | 'gallery';
@@ -91,15 +92,17 @@ export function HerosScreen({ go, open, topInset }: ScreenProps) {
           }
           renderItem={({ item, index }) => (
             <FadeIn key={`${filter}-${item.id}`} delay={Math.min(index, 14) * 30} style={{ width: cell, alignItems: 'center' }}>
-              <HeroTile
-                hero={item}
-                size={cell}
-                rank={heroRank(state, item.id)}
-                level={heroLevel(state, item.id)}
-                canUp={canAscend(state, item.id)}
-                onPress={() => open({ kind: 'hero', id: item.id })}
-              />
-              <Text style={styles.tileName} numberOfLines={1}>{item.name}</Text>
+              <Coach id={index === 0 ? 'heros-first' : ''}>
+                <HeroTile
+                  hero={item}
+                  size={cell}
+                  rank={heroRank(state, item.id)}
+                  level={heroLevel(state, item.id)}
+                  canUp={canAscend(state, item.id)}
+                  onPress={() => open({ kind: 'hero', id: item.id })}
+                />
+              </Coach>
+              <Text style={styles.tileName} numberOfLines={2}>{item.name}</Text>
             </FadeIn>
           )}
         />
@@ -161,7 +164,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   chip: { minWidth: 64 },
   filterName: { textAlign: 'center', fontFamily: F.uiBold, fontSize: 14, color: C.goldLight },
-  tileName: { fontFamily: F.uiBold, fontSize: 12, color: C.ink, marginTop: 3, maxWidth: '100%' },
+  tileName: { fontFamily: F.uiBold, fontSize: 12, lineHeight: 14, color: C.ink, marginTop: 3, maxWidth: '100%', textAlign: 'center' },
   empty: { fontFamily: F.ui, fontSize: 15, color: C.inkDim, textAlign: 'center', paddingHorizontal: 30, paddingTop: 30 },
   sepia: { backgroundColor: 'rgba(60,40,20,0.35)', borderRadius: 8 },
   missing: {

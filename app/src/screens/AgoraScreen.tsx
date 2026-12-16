@@ -14,6 +14,7 @@ import { ConfirmDialog, ConfirmSpec } from '../ui/Confirm';
 import { PassTrack } from '../ui/PassTrack';
 import { C, F, textShadow } from '../ui/theme';
 import { ScreenProps } from './nav';
+import { play } from '../ui/sound';
 
 /** Vase de plus en plus riche selon la taille du pack (illustrations générées). */
 function Vase({ i }: { i: number }) {
@@ -38,7 +39,7 @@ function Moon() {
 export function AgoraScreen({ go, topInset }: ScreenProps) {
   const { state, setState, showToast } = useGame();
   const { width, height } = useWindowDimensions();
-  const apply = (r: { state: typeof state; message: string }) => { setState(r.state); showToast(r.message); };
+  const apply = (r: { state: typeof state; message: string }) => { if (r.state !== state) play('pieces'); else play('refus'); setState(r.state); showToast(r.message); };
   const [ask, setAsk] = useState<ConfirmSpec | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const [packsY, setPacksY] = useState(0);
