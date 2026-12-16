@@ -89,7 +89,9 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
 }) {
   const fill = active ? C.gold : color;
   const press = usePressScale(0.94);
-  // Le tesson est dessiné à la taille mesurée du bouton : une taille en % n'est pas fiable sur téléphone.
+  // Le tesson est dessiné dans un calque collé aux bords du bouton, et c'est ce calque qu'on mesure :
+  // le dessin ne peut ainsi jamais agrandir le bouton (sur téléphone, mesurer le bouton lui-même
+  // le faisait grandir sans fin). Une taille en % n'est pas fiable non plus sur téléphone.
   const [box, setBox] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -103,14 +105,16 @@ export function Shard({ title, onPress, style, textStyle, color = C.terracotta, 
       disabled={disabled}
       style={[style, disabled && { opacity: 0.5 }]}
     >
-      <Animated.View onLayout={onLayout} style={[styles.shard, { flexGrow: 1, transform: [{ scale: press.scale }] }]}>
-      {box.w > 0 ? (
-        <Svg width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 100 40" preserveAspectRatio="none">
-          <Polygon points="3,4 30,1 70,3 97,1 99,20 96,38 60,39 25,37 1,39 2,20" fill="#3a1a0c" />
-          <Polygon points="5,6 30,3 70,5 95,3 97,20 94,35 60,36 25,34 4,36 4,20" fill={fill} />
-          <Polygon points="5,6 30,3 70,5 95,3 95,9 5,11" fill="#ffffff" opacity="0.18" />
-        </Svg>
-      ) : null}
+      <Animated.View style={[styles.shard, { flexGrow: 1, transform: [{ scale: press.scale }] }]}>
+      <View pointerEvents="none" onLayout={onLayout} style={styles.shardLayer}>
+        {box.w > 0 ? (
+          <Svg width={box.w} height={box.h} viewBox="0 0 100 40" preserveAspectRatio="none">
+            <Polygon points="3,4 30,1 70,3 97,1 99,20 96,38 60,39 25,37 1,39 2,20" fill="#3a1a0c" />
+            <Polygon points="5,6 30,3 70,5 95,3 97,20 94,35 60,36 25,34 4,36 4,20" fill={fill} />
+            <Polygon points="5,6 30,3 70,5 95,3 95,9 5,11" fill="#ffffff" opacity="0.18" />
+          </Svg>
+        ) : null}
+      </View>
       {children ?? <Text style={[styles.shardText, active && { color: C.brown }, textStyle]}>{title}</Text>}
       </Animated.View>
     </Pressable>
@@ -220,6 +224,7 @@ const styles = StyleSheet.create({
   corner: { position: 'absolute', width: 7, height: 7, backgroundColor: '#8a5a1a', borderWidth: 1, borderColor: '#f6d98a' },
   plateTitle: { fontFamily: F.uiBold, color: '#3b2410', textShadowColor: 'rgba(255,240,200,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   plateSub: { fontFamily: F.ui, color: '#5a3a18', fontSize: 14, marginTop: 1 },
+  shardLayer: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'hidden' },
   shard: { paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   shardText: { fontFamily: F.uiBold, color: '#fff3e0', fontSize: 16, ...textShadow },
   bronze: { width: 58, height: 58, borderRadius: 29, padding: 3, borderWidth: 2, borderColor: '#5a3014' },
