@@ -1500,3 +1500,91 @@ Image format: square 1:1 (1024 × 1024).
 
 Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
 ```
+
+## 12. Ascension
+
+Facultatif : l'animation d'ascension marche déjà avec un sceau dessiné en SVG. Ces deux images la rendraient plus riche : le sceau tourne au sol sous la carte pendant la charge, la couronne apparaît derrière le nouveau rang. Les dessiner en blanc et or neutres : le jeu les teinte à la couleur du rang.
+
+### 104. Sceau d'ascension
+
+Fichier : `app/assets/brut/effets/sceau-ascension.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Magic summoning circle seen perfectly from above, flat and perfectly round, centered. Concentric rings of pale gold and white light: an outer ring of Greek meander frieze, a middle ring of small engraved laurel leaves and tiny star marks, an inner eight-pointed star, a bright empty circle in the very center. Thin glowing lines, luminous and airy, no solid filled areas, no letters or runes.
+
+Image format: square 1:1 (1024 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 105. Couronne de laurier rayonnante
+
+Fichier : `app/assets/brut/effets/couronne-ascension.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+A radiant victory crest: an open golden laurel wreath seen from the front, with a burst of thin light rays fanning out behind it and a few floating sparkles. Gold and white only, bright, symmetrical, the center of the wreath empty.
+
+Image format: landscape 3:2 (1536 × 1024).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+## 13. Cinématique d'invocation
+
+La cinématique tourne déjà avec le décor `invocation.jpg` (la caméra plonge du ciel vers l'autel puis remonte vers la constellation). Ces images la rendraient plus vivante : un dos de carte peint pour le retournement, des nuages traversés pendant la plongée, et une comète peinte.
+
+### 106. Dos de carte d'invocation
+
+Fichier : `app/assets/brut/invocation/dos-carte.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+Back side of a premium collectible hero card, portrait, seen perfectly from the front, flat, no perspective. Deep wine red lacquer with a thin gold border and gold meander frieze inset along the edges, rounded corners. In the center a golden laurel wreath around a radiant eight-pointed star medallion, subtle starfield pattern engraved in the red. Symmetrical, ornate but readable at small size.
+
+Image format: portrait 2:3 (1024 × 1536).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 107. Nuages de nuit (plongée)
+
+Fichier : `app/assets/brut/invocation/nuages.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+A wide band of soft night clouds lit by moonlight from above, deep blue and violet with silver edges, wispy and semi-transparent at their borders, several separate puffs spread across the whole width, nothing else.
+
+Image format: landscape 2:1 (1536 × 768).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### 108. Comète dorée
+
+Fichier : `app/assets/brut/invocation/comete.png`
+
+```text
+Style: 2D mobile game art in the spirit of premium idle RPGs, ancient Greek theme. Clean confident ink outlines, cel shading with soft gradients, warm rim light, slightly stylized heroic proportions, rich but harmonious colors. Palette anchors: wine red #2A0C15, terracotta #C0663A, warm ochre #D9A441, Egyptian blue #2F6F9F, lime white #EFE8DA, carbon black #1C1714, matte gold #E7B54A. Greek decorative language: meander friezes, laurel, marble, red- and black-figure pottery, stained-glass halos. No text, no letters, no watermark, no UI, no frame unless asked.
+
+A single golden comet flying from left to right: a bright white-gold glowing head on the right, a long tapering trail of gold light and tiny sparkles streaming to the left, with a few small star glints along the tail. Horizontal, thin, elegant.
+
+Image format: landscape 3:1 (1536 × 512).
+
+Isolated on a perfectly flat, uniform magenta background (#FF00FF), no shadow on the background, no gradient, no floor, whole subject visible with a small margin.
+```
+
+### Vidéo (facultatif, à ne faire qu'en dernier)
+
+Une vidéo d'intro remplacerait la plongée, mais elle alourdit le jeu (2 à 5 Mo) et ne s'adapte pas à la rareté : la version animée en code reste la base. Si tu veux essayer avec un générateur de vidéo (Veo, Kling, Runway…), en partant de l'image `decors/invocation.jpg` comme première image :
+
+```text
+Vertical 9:16 video, 4 seconds, 2D painted mobile game art style matching the input image, ancient Greek night temple. The camera starts high in the starry sky looking at a golden zodiac circle, then dives smoothly down through thin clouds between the marble columns toward the stone altar and its bronze bowl, braziers flickering, golden embers drifting upward. The camera ends close on the bowl, which starts to glow. No characters, no text, no camera shake, seamless smooth motion.
+```
+
+Fichier : `app/assets/brut/invocation/plongee.mp4`

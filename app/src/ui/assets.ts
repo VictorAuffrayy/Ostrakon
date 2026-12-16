@@ -113,6 +113,15 @@ export const SUMMON = {
   autel: require('../../assets/invocation/autel.webp') as Src,
   constellation: require('../../assets/invocation/constellation.webp') as Src,
   eclat: require('../../assets/invocation/eclat.webp') as Src,
+  dos: require('../../assets/invocation/dos-carte.webp') as Src,
+  comete: require('../../assets/invocation/comete.webp') as Src,
+  nuages: require('../../assets/invocation/nuages.webp') as Src,
+};
+
+/** Effets dorés partagés (ascension, invocation) : à teinter à la couleur voulue. */
+export const FX = {
+  sceau: require('../../assets/effets/sceau.webp') as Src,
+  couronne: require('../../assets/effets/couronne.webp') as Src,
 };
 
 export const BRAND = {

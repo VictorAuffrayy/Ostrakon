@@ -14,6 +14,7 @@ import {
 } from '../game/logic';
 import { FadeIn, Float, Glow, PopIn, Pulse, Spin } from '../ui/anim';
 import { ARENA, ICON, SKILL, SUMMON } from '../ui/assets';
+import { AscensionFx } from '../ui/AscensionFx';
 import { ConfirmDialog, ConfirmSpec } from '../ui/Confirm';
 import { HeroArt } from '../ui/HeroArt';
 import { RankStars, rankFrame } from '../ui/HeroCard';
@@ -41,7 +42,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
   const [curId, setCurId] = useState(id);
   const [skill, setSkill] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
-  const [burst, setBurst] = useState<number | null>(null);
+  const [asc, setAsc] = useState<{ from: number; to: number; powerFrom: number; powerTo: number } | null>(null);
 
   const hero = HERO_BY_ID[curId];
   const owned = !!state.owned[hero.id];
@@ -69,12 +70,9 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
   const doAscend = () => {
     const r = ascend(state, hero.id);
     if (!r.ok) { play('refus'); return showToast(r.message); }
-    setState(r.state);
-    play('rare4');
-    buzz('success');
     setPanel(null);
-    setBurst(heroRank(r.state, hero.id));
-    setTimeout(() => setBurst(null), 2200);
+    setAsc({ from: rank, to: heroRank(r.state, hero.id), powerFrom: heroPower(state, hero), powerTo: heroPower(r.state, hero) });
+    setState(r.state);
   };
 
   // Scène : tout ce qui reste entre l'en-tête et la stèle du bas.
@@ -264,19 +262,7 @@ export function HeroSheet({ id, onClose, onPlace }: { id: string; onClose: () =>
         </View>
       ) : null}
 
-      {burst != null ? (
-        <View pointerEvents="none" style={styles.burstWrap}>
-          <Spin style={styles.burstRays} duration={5000}>
-            <Image source={SUMMON.eclat} resizeMode="contain" style={{ width: '100%', height: '100%', tintColor: RANKS[burst].color }} />
-          </Spin>
-          <PopIn from={0.3}>
-            <FadeIn>
-              <Text style={[styles.burstText, { color: RANKS[burst].color }]}>{RANKS[burst].name}</Text>
-              <Text style={styles.burstSub}>{hero.name} gagne en puissance !</Text>
-            </FadeIn>
-          </PopIn>
-        </View>
-      ) : null}
+      {asc ? <AscensionFx hero={hero} {...asc} onDone={() => setAsc(null)} /> : null}
     </View>
   );
 }
